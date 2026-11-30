@@ -28,7 +28,9 @@ import { ICON_BUTTON, RAISED, SURFACE } from "@/components/ui/control-classes"
    2026-10-02 round 2: the sample calls are a trading and LLM API in place of an email API.
    An order is placed, the positions are read, a chat completion is rate limited, and the
    same order 84133 is cancelled a minute later (newest first, so the cancel leads). The
-   ids in the bodies match the paths, and each 2xx or 4xx code fits its call. */
+   ids in the bodies match the paths, and each 2xx or 4xx code fits its call.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). The position is 40 AAPL shares, the order buys 25 NVDA shares. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const GREEN = "var(--chart-up)"
@@ -46,9 +48,9 @@ export interface LogRow {
 
 const DEFAULT_LOGS: LogRow[] = [
   { id: "req_01", code: 204, method: "DELETE", path: "/v1/orders/84133", ms: 24, time: "09:41:02", body: "// 204 No Content: order 84133 cancelled" },
-  { id: "req_02", code: 200, method: "GET", path: "/v1/positions", ms: 19, time: "09:40:56", body: '{ "data": [{ "symbol": "ETH-PERP", "side": "long", "size": 4.2, "entry": 2418.6 }] }' },
+  { id: "req_02", code: 200, method: "GET", path: "/v1/positions", ms: 19, time: "09:40:56", body: '{ "data": [{ "symbol": "AAPL", "side": "long", "size": 40, "entry": 226.4 }] }' },
   { id: "req_03", code: 429, method: "POST", path: "/v1/chat/completions", ms: 9, time: "09:40:31", body: '{ "error": "rate_limited", "model": "claude-sonnet-5-5", "retry_after_ms": 1200 }' },
-  { id: "req_04", code: 201, method: "POST", path: "/v1/orders", ms: 38, time: "09:39:47", body: '{ "order_id": "84133", "symbol": "BTC-PERP", "side": "buy", "qty": 0.25, "status": "open" }' },
+  { id: "req_04", code: 201, method: "POST", path: "/v1/orders", ms: 38, time: "09:39:47", body: '{ "order_id": "84133", "symbol": "NVDA", "side": "buy", "qty": 25, "status": "open" }' },
   { id: "req_05", code: 200, method: "POST", path: "/v1/chat/completions", ms: 842, time: "09:35:08", body: '{ "id": "chatcmpl_7Hq2", "model": "gpt-5", "usage": { "total_tokens": 1284 } }' },
 ]
 

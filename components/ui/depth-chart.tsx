@@ -47,7 +47,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control"
    state (they live in the aria-label); scrubbing reads the bid and ask depth in a card by
    the pointer (chart-overlay.tsx), the sides marked by the hued dots on the curves rather
    than green and red words. The size figures moved to the right edge, the dashed mid line
-   is named on the price axis ("67,412.5 Mid", the price at /90 and the name at /45), axis
+   is named on the price axis ("228.15 Mid" in the demo, the price at /90 and the name at /45), axis
    text went from /35 to /45, the dimmed book rests at 0.45 while a run is read, and the
    width is 460 like the other non price charts. */
 
@@ -78,11 +78,14 @@ export interface DepthChartProps {
   className?: string
 }
 
-const TICK = 0.5
-/** 67,412.5 counted in half-dollar ticks */
-const MID_TICKS = 134825
+/** 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+ *  Apple (AAPL) in one-cent ticks: best bid 228.14, best ask 228.16, a two-cent spread. */
+const TICK = 0.01
+/** 228.15 counted in one-cent ticks */
+const MID_TICKS = 22815
 
-/** A seeded book: 60 levels a side across about one percent of the price, with a few walls. */
+/** A seeded book: 60 levels a side across about one percent of the price, with a few walls.
+ *  Sizes are whole shares in round lots of 100 (200 to 2,400, a wall 4.5 times that). */
 const DEFAULT_BOOK: { bids: DepthLevel[]; asks: DepthLevel[] } = (() => {
   let seed = 13482
   const rnd = () => {
@@ -94,8 +97,8 @@ const DEFAULT_BOOK: { bids: DepthLevel[]; asks: DepthLevel[] } = (() => {
     let t = MID_TICKS + dir
     for (let i = 0; i < 60; i++) {
       const wall = rnd() < 0.08 ? 4.5 : 1
-      out.push({ price: t * TICK, size: Math.round((0.2 + rnd() * 2.2) * wall * 1000) / 1000 })
-      t += dir * (2 + Math.floor(rnd() * 40))
+      out.push({ price: Math.round(t) / 100, size: Math.round((0.2 + rnd() * 2.2) * wall * 10) * 100 })
+      t += dir * (1 + Math.floor(rnd() * 7))
     }
     return out
   }
@@ -166,14 +169,14 @@ function drawBook(bids: DepthLevel[], asks: DepthLevel[], mid: number, half: num
  * at the same distance from the mid, in the line above the chart.
  */
 export function DepthChart({
-  symbol = "BTC-USD",
-  unit = "BTC",
+  symbol = "AAPL",
+  unit = "shares",
   bids = DEFAULT_BOOK.bids,
   asks = DEFAULT_BOOK.asks,
   tick = TICK,
   reaches = DEFAULT_REACHES,
-  priceDp = 1,
-  sizeDp = 2,
+  priceDp = 2,
+  sizeDp = 0,
   height = 200,
   className,
 }: DepthChartProps) {

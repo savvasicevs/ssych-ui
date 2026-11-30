@@ -35,9 +35,11 @@ import { BUTTON, BUTTON_PRIMARY, RAISED, SURFACE } from "@/components/ui/control
    the same, so the words moved to the aria-label. A press moves the focus to the new top
    card's action, and back to the opening button when the stack closes.
    2026-10-02 round 2: the sample is a withdrawal in place of workspace deploy settings and
-   a team plan: withdraw 2.5 ETH, confirm the address and network, approve with 2FA, each
-   step recorded to the audit trail. The trigger reads "Withdraw ETH".
-   · amount that arrives = amount − network fee   (2.5 − 0.0012 = 2.4988 ETH) */
+   a team plan: withdraw $25,000, confirm the bank account, approve with 2FA, each step
+   recorded to the audit trail. The trigger reads "Withdraw cash".
+   · amount that arrives = amount − wire fee   (25,000 − 25 = 24,975 USD)
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). The withdrawal is a bank wire in dollars in place of 2.5 ETH on chain. */
 
 /** the house layout spring: physical objects settling into a pile */
 const SPRING = { type: "spring", stiffness: 400, damping: 32 } as const
@@ -62,8 +64,8 @@ export interface DialogStackProps {
 }
 
 const DEFAULT_STEPS: DialogStackStep[] = [
-  { title: "Withdraw 2.5 ETH", body: "Network fee 0.0012 ETH, so 2.4988 ETH arrives. Each step is recorded to the audit trail.", action: "Continue" },
-  { title: "Confirm the address and network", body: "0x7a3f…c91e on Ethereum mainnet, on your whitelist since Aug 14.", action: "Address is right" },
+  { title: "Withdraw $25,000", body: "Wire fee $25, so $24,975 arrives. Each step is recorded to the audit trail.", action: "Continue" },
+  { title: "Confirm the bank account", body: "Chase checking ending 4417, by wire, on your saved accounts since Aug 14.", action: "Account is right" },
   { title: "Approve with 2FA", body: "Confirm in your authenticator app. The approval is logged with a timestamp.", action: "Approve" },
 ]
 
@@ -71,7 +73,7 @@ const DEFAULT_STEPS: DialogStackStep[] = [
  * Dialogs that pile up instead of replacing each other. The top card takes input; the
  * steps before it stay visible behind.
  */
-export function DialogStack({ steps = DEFAULT_STEPS, defaultDepth = 0, trigger = "Withdraw ETH", onDepthChange, className }: DialogStackProps) {
+export function DialogStack({ steps = DEFAULT_STEPS, defaultDepth = 0, trigger = "Withdraw cash", onDepthChange, className }: DialogStackProps) {
   const reduced = useReducedMotion()
   const [depth, setDepth] = useState(Math.max(0, Math.min(steps.length, defaultDepth)))
   const open = steps.slice(0, depth)

@@ -34,8 +34,8 @@ import { WatchlistPicker } from "@/components/ui/watchlist-stack-picker"
    · move            given, or (last − first of the series) ÷ first × 100
    · series          from price ÷ (1 + move ÷ 100) to the price, with a seeded wobble
    · price at a point  series value × price ÷ last value of the series
-   · time at a point   09:30 + place in the series × 390 minutes ÷ (points − 1)    Marks (2026-09-30): a token shows its real mark (TokenIcon), a company or a wallet its
-   real logo (BrandIcon); two letters on an ink disc only where no mark exists.
+   · time at a point   09:30 + place in the series × 390 minutes ÷ (points − 1)    Marks (2026-09-30): a company or a wallet shows its real logo (BrandIcon) in the
+   preview; two letters on an ink disc only where no mark exists.
    Library (2026-09-30): ships alone, so a mark is a disc in its --coin-<symbol> colour with
    its letters in white; `renderIcon` draws the real mark in its place.
    2026-10-02 audit: "Add stock" was a bare text button that did nothing in the preview; it
@@ -116,9 +116,10 @@ const MARKS: Record<string, { disc: string; glyph?: string }> = {
   TSLA: { disc: "var(--coin-tsla, #cc0000)" },
   META: { disc: "var(--coin-meta, #0467df)" },
   NFLX: { disc: "var(--coin-nflx, #e50914)" },
-  BTC: { disc: "var(--coin-btc, #f7931a)" },
-  ETH: { disc: "var(--coin-eth, #627eea)" },
-  SOL: { disc: "var(--coin-sol, #9945ff)" },
+  /* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
+  AAPL: { disc: "var(--coin-aapl, #8e8e93)" },
+  JPM: { disc: "var(--coin-jpm, #117aca)" },
+  V: { disc: "var(--coin-v, #1a1f71)" },
 }
 
 /** A session that ends on the price and starts where the move implies, seeded off the ticker. */

@@ -53,7 +53,9 @@ const FADE_TOP = 0.28
 /** what the stretch ahead of the pointer falls back to */
 const DIM = 0.35
 
-/** deterministic default series, a drifting session close */
+/** deterministic default series, a drifting session close: Alphabet (GOOGL) on 4-minute bars
+ *  through one regular US session, 13:30 to 19:50 UTC, from $165.48 to $179.32
+ *  2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
 const DEFAULT_PRICES: number[] = (() => {
   let s = 29
   let v = 168
@@ -103,11 +105,11 @@ const FOOT = 5
  * its move from the open.
  */
 export function DottedAreaChart({
-  name = "Bitcoin",
-  symbol = "BTC",
+  name = "Alphabet",
+  symbol = "GOOGL",
   prices = DEFAULT_PRICES,
-  start = Date.UTC(2026, 9, 1, 0, 0),
-  interval = 15 * 60_000,
+  start = Date.UTC(2026, 9, 1, 13, 30),
+  interval = 4 * 60_000,
   className,
 }: DottedAreaChartProps) {
   const reduced = useReducedMotion()
@@ -155,7 +157,7 @@ export function DottedAreaChart({
   const ticks = [0.15, 0.5, 0.85].map((f) => max - f * (max - min))
   const span = Math.max(1, n - 1) * interval
   const time = (i: number) => start + i * interval
-  /* even steps of the bar count, so a day of 96 quarter hours reads 00:00, 06:00, 12:00, 18:00 */
+  /* even steps of the bar count, so a session of 96 four-minute bars reads 13:30, 15:06, 16:42, 18:18, 19:50 */
   const foot = Array.from({ length: FOOT }, (_, k) => Math.min(n - 1, Math.round((k * n) / (FOOT - 1))))
   const [whole, cents] = usd(at).split(".")
   /* the pointed tag, and the open's name on the axis, which steps aside under it */

@@ -61,7 +61,8 @@ const COIN_INK = ["--chart-1", "--chart-5", "--chart-3", "--chart-amber", "--cha
 const DEFAULT_IMAGES = [1, 2, 3, 4, 5, 6].map((i) => `/lab-icons/avatars/abs-${i}.svg`)
 
 const DESK = ["Priya Raman", "Marcus Hale", "Lena Vogt", "Tomás Ruiz", "Aiko Sato", "Dev Malhotra"]
-const DESK_ROLES = ["head of rates", "crypto derivatives", "quant research", "execution", "risk", "model ops"]
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere). */
+const DESK_ROLES = ["head of rates", "equity derivatives", "quant research", "execution", "risk", "model ops"]
 
 /** the ring in the page's colour that parts a coin from the one it covers; keyboard focus
  *  brightens that same ring (the coin's own edge), never an outline with a gap */

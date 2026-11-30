@@ -54,20 +54,21 @@ export function treeFromPaths(files: { path: string; meta?: string }[]): FileTre
 }
 
 /* a quant research repo: strategies, their backtests, a month of tick data, fitted models
-   and the notebooks that found them; sizes are what such files weigh */
+   and the notebooks that found them; sizes are what such files weigh. 2026-11-30: equities
+   and FX in place of crypto pairs (no crypto anywhere public) */
 const DEFAULT_NODES: FileTreeNode[] = treeFromPaths([
   { path: "strategies/momentum_xsec.py", meta: "4.2 KB" },
-  { path: "strategies/pairs_eth_sol.py", meta: "6.8 KB" },
-  { path: "strategies/funding_carry.py", meta: "3.1 KB" },
-  { path: "backtests/momo_btc_q3.parquet", meta: "18.4 MB" },
-  { path: "backtests/pairs_ethsol_q3.parquet", meta: "9.7 MB" },
+  { path: "strategies/pairs_ko_pep.py", meta: "6.8 KB" },
+  { path: "strategies/fx_carry.py", meta: "3.1 KB" },
+  { path: "backtests/momo_spx_q3.parquet", meta: "18.4 MB" },
+  { path: "backtests/pairs_kopep_q3.parquet", meta: "9.7 MB" },
   { path: "backtests/tearsheet.csv", meta: "42 KB" },
-  { path: "data/ticks/2026-10/BTCUSDT_01.parquet", meta: "1.2 GB" },
-  { path: "data/ticks/2026-10/ETHUSDT_01.parquet", meta: "846 MB" },
-  { path: "data/ticks/2026-10/SOLUSDT_01.parquet", meta: "312 MB" },
-  { path: "data/ohlcv/1h_majors.parquet", meta: "64 MB" },
-  { path: "data/funding_2026.csv", meta: "2.3 MB" },
-  { path: "models/vol_garch_btc.pkl", meta: "1.8 MB" },
+  { path: "data/ticks/2026-10/NVDA_01.parquet", meta: "1.2 GB" },
+  { path: "data/ticks/2026-10/AAPL_01.parquet", meta: "846 MB" },
+  { path: "data/ticks/2026-10/EURUSD_01.parquet", meta: "312 MB" },
+  { path: "data/ohlcv/1h_sp500.parquet", meta: "64 MB" },
+  { path: "data/borrow_rates_2026.csv", meta: "2.3 MB" },
+  { path: "models/vol_garch_spx.pkl", meta: "1.8 MB" },
   { path: "models/regime_hmm_v3.joblib", meta: "640 KB" },
   { path: "notebooks/01_signals.ipynb", meta: "3.4 MB" },
   { path: "notebooks/02_slippage.ipynb", meta: "1.1 MB" },

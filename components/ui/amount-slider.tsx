@@ -15,11 +15,11 @@ import { InlineSlider } from "@/components/ui/inline-slider"
    2026-10-02 audit: rebuilt on the Inline Slider material, so the Slider family has one
    look and one width (320). It was a second slider beside it: a 3px rail with a 14px round
    thumb, a fill that took the accent on hover, and four pills with their own thumb. Now the
-   header has the three tiers of spec 14.1: the label row ("Amount" at 45%, the token's mark
+   header has the three tiers of spec 14.1: the label row ("Amount" at 45%, the asset's mark
    and symbol on the right), the amount as the 26px headline with its decimals at 35%, and
    its value in dollars as the 12px sub line. Under it one InlineSlider: "Share" inside the
    left, the percent inside the right, a 2 by 10 handle inside an ink fill, and the stops at
-   25, 50, 75 and Max as 2px dots with their 10px labels under the track. The token's real
+   25, 50, 75 and Max as 2px dots with their 10px labels under the track. The asset's real
    mark comes in through `renderIcon`; with none the symbol stands alone. Props unchanged,
    plus the optional `renderIcon`.
    The pointer: drag the track (the handle follows pixel for pixel and settles on a whole
@@ -28,7 +28,10 @@ import { InlineSlider } from "@/components/ui/inline-slider"
    motion drops the settle.
    Formulas:
    · amount  balance × share ÷ 100
-   · value   amount × price */
+   · value   amount × price
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+   The default is 200 shares of Apple (AAPL) at $228.14, so every whole percent is a whole
+   number of shares: 50% is 100 shares, $22,814.00. */
 
 export interface AmountSliderProps {
   /** amount held */
@@ -39,7 +42,7 @@ export interface AmountSliderProps {
   /** opening share, 0 to 100 */
   defaultPercent?: number
   onChange?: (percent: number, amount: number) => void
-  /** the token's real mark beside its symbol (TokenIcon in the library preview) */
+  /** the asset's real mark beside its symbol (BrandIcon in the library preview) */
   renderIcon?: (symbol: string, size: number) => ReactNode
   className?: string
 }
@@ -53,7 +56,7 @@ const upTo = (n: number, dp: number) => n.toLocaleString("en-US", { maximumFract
  * Share of balance selector: the amount read first, its dollar value under it, and one
  * inline slider with quarter stops that writes the share.
  */
-export function AmountSlider({ balance = 4.1, symbol = "ETH", price = 3050, defaultPercent = 50, onChange, renderIcon, className }: AmountSliderProps) {
+export function AmountSlider({ balance = 200, symbol = "AAPL", price = 228.14, defaultPercent = 50, onChange, renderIcon, className }: AmountSliderProps) {
   const [pct, setPct] = useState(defaultPercent)
   const amount = (balance * pct) / 100
   const value = amount * price

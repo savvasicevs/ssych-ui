@@ -37,8 +37,8 @@ import { RowAction, rowExit, rowWash, useRowExit } from "@/components/ui/row-act
    row for 420ms: a wash in the colour of its P&L, the button turned to a tick and
    "Closed"; then the row slides 16px right as it fades and folds its height away (300ms)
    while the rows under it close up. Reduced motion keeps the wash and drops the travel.
-   2026-10-02 audit: each market carries its token's mark through a renderIcon slot (the
-   preview draws the real marks, as Holdings Table does with company marks); the entry
+   2026-10-02 audit: each market carries its own mark through a renderIcon slot (the
+   preview draws the real company marks, as Holdings Table does); the entry
    price is /60 since a trader reads it, value and distance read 10.5px /60, hairlines are
    4%, and an optional Reset (the `resettable` prop, on in the preview) brings the closed
    rows back from the empty state so the close can be replayed. The row Close stays. */
@@ -66,19 +66,21 @@ export interface PositionsTableProps {
   maintenance?: number
   /** fired when a position's Close is pressed; the row leaves the table */
   onClose?: (position: Position) => void
-  /** draws the token's real mark at `size` px; the symbol stands alone without it */
+  /** draws the asset's real mark at `size` px; the symbol stands alone without it */
   renderIcon?: (symbol: string, size: number) => ReactNode
   /** show a Reset in the empty state that brings the closed rows back (demos) */
   resettable?: boolean
   className?: string
 }
 
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+   Margin positions in US shares: 2× is the overnight margin a broker gives, 4× the intraday one */
 const DEFAULT_POSITIONS: Position[] = [
-  { symbol: "BTC", name: "Bitcoin", side: "long", size: 0.85, entry: 64120, mark: 67412.5, leverage: 5 },
-  { symbol: "ETH", name: "Ethereum", side: "short", size: 12, entry: 3482.4, mark: 3391.15, leverage: 4 },
-  { symbol: "SOL", name: "Solana", side: "long", size: 420, entry: 152.3, mark: 148.62, leverage: 3 },
-  { symbol: "AVAX", name: "Avalanche", side: "short", size: 900, entry: 27.84, mark: 28.91, leverage: 2 },
-  { symbol: "DOGE", name: "Dogecoin", side: "long", size: 150000, entry: 0.1182, mark: 0.1247, leverage: 10 },
+  { symbol: "NVDA", name: "NVIDIA Corp", side: "long", size: 300, entry: 128.4, mark: 134.12, leverage: 2 },
+  { symbol: "TSLA", name: "Tesla Inc", side: "short", size: 120, entry: 262.3, mark: 249.85, leverage: 2 },
+  { symbol: "AAPL", name: "Apple Inc", side: "long", size: 150, entry: 231.6, mark: 228.14, leverage: 2 },
+  { symbol: "META", name: "Meta Platforms", side: "short", size: 40, entry: 578.2, mark: 585.46, leverage: 2 },
+  { symbol: "MSFT", name: "Microsoft Corp", side: "long", size: 60, entry: 409.75, mark: 421.3, leverage: 4 },
 ]
 
 type SortKey = "symbol" | "value" | "away" | "pnl"

@@ -39,7 +39,9 @@ import { BUTTON, BUTTON_PRIMARY, ICON_BUTTON, RAISED } from "@/components/ui/con
    No figures are derived here.
    2026-10-02 round 2: the sample is a trading confirmation in place of the library's own
    "Remove this component?": "Cancel all 12 open orders?" with Keep orders and Cancel all.
-   The 12 is the sum named in the body (7 on BTC-PERP, 3 on ETH-PERP, 2 on SOL-PERP). */
+   The 12 is the sum named in the body (7 on AAPL, 3 on MSFT, 2 on NVDA).
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). The orders are on AAPL, MSFT and NVDA in place of three perps. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -80,7 +82,7 @@ export function Modal({
   onClose,
   title = "Cancel all 12 open orders?",
   icon,
-  children = <p>7 on BTC-PERP, 3 on ETH-PERP and 2 on SOL-PERP leave the book at once. Open positions and their stop losses stay as they are.</p>,
+  children = <p>7 on AAPL, 3 on MSFT and 2 on NVDA leave the book at once. Open positions and their stop losses stay as they are.</p>,
   actions = DEFAULT_ACTIONS,
   backdrop = true,
   width = 400,

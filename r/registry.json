@@ -252,10 +252,6 @@
       "type": "registry:ui"
     },
     {
-      "name": "swap-ticket",
-      "type": "registry:ui"
-    },
-    {
       "name": "segmented-control",
       "type": "registry:ui"
     },
@@ -268,19 +264,11 @@
       "type": "registry:ui"
     },
     {
-      "name": "crypto-fiat",
-      "type": "registry:ui"
-    },
-    {
       "name": "screen-shuffle",
       "type": "registry:ui"
     },
     {
       "name": "mouse-trail-cta",
-      "type": "registry:ui"
-    },
-    {
-      "name": "account-dropdown",
       "type": "registry:ui"
     },
     {
@@ -293,10 +281,6 @@
     },
     {
       "name": "automation-builder",
-      "type": "registry:ui"
-    },
-    {
-      "name": "cross-chain-swap",
       "type": "registry:ui"
     },
     {
@@ -428,10 +412,6 @@
       "type": "registry:ui"
     },
     {
-      "name": "top-coins",
-      "type": "registry:ui"
-    },
-    {
       "name": "total-balance",
       "type": "registry:ui"
     },
@@ -449,10 +429,6 @@
     },
     {
       "name": "volume-profile",
-      "type": "registry:ui"
-    },
-    {
-      "name": "wallet-drawer",
       "type": "registry:ui"
     },
     {

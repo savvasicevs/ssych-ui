@@ -91,7 +91,7 @@ const DEFAULT_EVENTS: FillEvent[] = [
   { id: "f05", time: "14:30:49", symbol: "AMZN", side: "sell", qty: 150, price: 186.12, resolveMs: 2600, outcome: "filled", venue: "EDGX", orderId: "ord-84139", fee: 1.12 },
   { id: "f06", time: "14:31:04", symbol: "META", side: "buy", qty: 60, price: 512.3, resolveMs: 2200, outcome: "filled", venue: "NASDAQ", orderId: "ord-84142", fee: 0.77 },
   { id: "f07", time: "14:31:19", symbol: "SPY", side: "sell", qty: 300, price: 549.66, resolveMs: 2800, outcome: "filled", venue: "ARCA", orderId: "ord-84150", fee: 4.12 },
-  { id: "f08", time: "14:31:35", symbol: "COIN", side: "buy", qty: 40, price: 231.09, resolveMs: 3200, outcome: "rejected", venue: "MEMX", orderId: "ord-84154", fee: 0 },
+  { id: "f08", time: "14:31:35", symbol: "JPM", side: "buy", qty: 40, price: 231.09, resolveMs: 3200, outcome: "rejected", venue: "MEMX", orderId: "ord-84154", fee: 0 },
   { id: "f09", time: "14:31:52", symbol: "GOOG", side: "buy", qty: 90, price: 176.44, resolveMs: 2200, outcome: "filled", venue: "NASDAQ", orderId: "ord-84158", fee: 0.63 },
   { id: "f10", time: "14:32:08", symbol: "AMD", side: "sell", qty: 220, price: 158.9, resolveMs: 2600, outcome: "filled", venue: "BATS", orderId: "ord-84163", fee: 1.4 },
   { id: "f11", time: "14:32:24", symbol: "NFLX", side: "buy", qty: 25, price: 689.75, resolveMs: 2400, outcome: "filled", venue: "IEX", orderId: "ord-84169", fee: 0.51 },

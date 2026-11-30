@@ -16,7 +16,7 @@ import { RowAction, rowExit, rowWash, useRowExit } from "@/components/ui/row-act
    · pointing at a row dims the others; the list and each row name themselves
    2026-10-02 round 2: the sample is a trading desk's notifications in place of a design
    team's tickets: the risk desk flags order 84133, compliance asks for a review of
-   withdrawal W-2291, an eval run on Atlas 3 finishes at a 91.4% pass rate, and BTC-PERP margin
+   withdrawal W-2291, an eval run on Atlas 3 finishes at a 91.4% pass rate, and TSLA margin
    reaches 82%. A system sender has a one word name, since a row shows the first word.
    2026-11-10: a notification can be archived. A read row used to stay in the list for good,
    so the list never got shorter however much of it was dealt with. Each row now carries the
@@ -26,7 +26,9 @@ import { RowAction, rowExit, rowWash, useRowExit } from "@/components/ui/row-act
    Pressed, the row holds for 420ms on a 10% ink wash reading "Archived" with a tick, then
    leaves 16px to the right while its height folds and the rows under it close up. The row
    is no longer one big button: the part that reads it and the Archive are siblings. The
-   unread count is taken from the rows still listed; `onArchive` hears the id. */
+   unread count is taken from the rows still listed; `onArchive` hears the id.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). Order 84133 and the margin alert are on TSLA in place of BTC-PERP. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 /** how long the pointer rests on a row before its Archive comes up */
@@ -48,10 +50,10 @@ export interface InboxItem {
 }
 
 const DEFAULT_ITEMS: InboxItem[] = [
-  { id: "n1", actor: "Lena Novak", text: "on the risk desk flagged order 84133 on BTC-PERP", time: "2m", image: "/lab-icons/avatars/abs-1.svg" },
+  { id: "n1", actor: "Lena Novak", text: "on the risk desk flagged order 84133 on TSLA", time: "2m", image: "/lab-icons/avatars/abs-1.svg" },
   { id: "n2", actor: "Marcus Hale", text: "in compliance asked you to review withdrawal W-2291", time: "18m", image: "/lab-icons/avatars/abs-2.svg" },
   { id: "n3", actor: "Evals", text: "finished the Atlas 3 run, 91.4% pass rate", time: "1h", image: "/lab-icons/avatars/abs-3.svg" },
-  { id: "n4", actor: "Margin", text: "on BTC-PERP reached 82%", time: "3h", image: "/lab-icons/avatars/abs-4.svg" },
+  { id: "n4", actor: "Margin", text: "on TSLA reached 82%", time: "3h", image: "/lab-icons/avatars/abs-4.svg" },
 ]
 
 /**

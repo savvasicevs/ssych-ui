@@ -3,11 +3,10 @@
   "name": "amount",
   "type": "registry:ui",
   "title": "Currency Amount",
-  "description": "Currency and crypto amount formatters that keep symbols, decimals, abbreviations and signed colours consistent across a fintech screen.",
+  "description": "Currency amount formatters that keep symbols, decimals, abbreviations and signed colours consistent across a fintech screen.",
   "categories": [
     "data",
-    "trading",
-    "crypto"
+    "trading"
   ],
   "dependencies": [
     "clsx",

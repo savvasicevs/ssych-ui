@@ -78,9 +78,11 @@ const held = (ret: number, seed: number) => bridge(100, 100 * (1 + ret / 100), s
 /** one trading day from 100 to 100 × (1 + the day's move), a finer wobble */
 const today = (move: number, seed: number) => bridge(100, 100 * (1 + move / 100), seed, 48, 0.012)
 
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). Charles Schwab (SCHW, brokerage, about 55 to 79 since 2023) took Coinbase's row. */
 const DEFAULT_ITEMS: ProjectIndexItem[] = [
   { title: "NVIDIA", ticker: "NVDA", tag: "Semiconductors", year: "2021", series: held(412.6, 7), day: today(2.1, 41) },
-  { title: "Coinbase", ticker: "COIN", tag: "Crypto exchange", year: "2023", series: held(238.4, 11), day: today(-1.4, 43) },
+  { title: "Charles Schwab", ticker: "SCHW", tag: "Brokerage", year: "2023", series: held(43.6, 11), day: today(-1.4, 43) },
   { title: "JPMorgan Chase", ticker: "JPM", tag: "Banking", year: "2019", series: held(118.2, 19), day: today(0.6, 47) },
   { title: "Intuitive Surgical", ticker: "ISRG", tag: "Medical robotics", year: "2020", series: held(71.3, 23), day: today(0.9, 53) },
   { title: "Adyen", ticker: "ADYEN", tag: "Payments", year: "2024", series: held(-8.6, 31), day: today(-0.8, 59) },

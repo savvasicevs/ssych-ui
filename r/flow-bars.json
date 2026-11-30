@@ -3,7 +3,7 @@
   "name": "flow-bars",
   "type": "registry:ui",
   "title": "Net Flow Bars",
-  "description": "A net flow bar chart for daily ETF, exchange or wallet inflows and outflows, where dragging across days sums the run.",
+  "description": "A net flow bar chart for daily ETF and fund inflows and outflows, where dragging across days sums the run.",
   "categories": [
     "charts"
   ],

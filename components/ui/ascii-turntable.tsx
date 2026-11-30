@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils"
  * (Home brings it back to the centre); under reduced motion each press redraws one still.
  */
 
-export type TurntableShape = "ring" | "bars" | "token"
+export type TurntableShape = "ring" | "bars" | "logo"
 
 export interface AsciiTurntableProps {
   /** which solid to turn. custom art goes through `path` or `contours`. */
@@ -90,7 +90,8 @@ const BARS = () => {
   })
 }
 
-const TOKEN = () => {
+/** a rounded app-logo tile with a round hole (called "token" until 2026-11-30) */
+const LOGO = () => {
   const a = 1.55
   const r = 0.34
   const s = new THREE.Shape()
@@ -110,7 +111,7 @@ const TOKEN = () => {
 }
 
 /** an SVG path as extruded shapes: three's SVGLoader flattens the commands and sorts holes by
- *  winding, then the art is centred and scaled to the built-in token's reach (about ±1.4), y up */
+ *  winding, then the art is centred and scaled to the built-in logo's reach (about ±1.4), y up */
 function pathShapes(d: string, viewBox: string): THREE.Shape[] {
   const [x0, y0, w, h] = viewBox.split(/[\s,]+/).map(Number)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><path d="${d.replace(/"/g, "")}"/></svg>`
@@ -128,11 +129,11 @@ function pathShapes(d: string, viewBox: string): THREE.Shape[] {
 const BUILTIN: Record<TurntableShape, () => THREE.Shape[]> = {
   ring: RING,
   bars: BARS,
-  token: TOKEN,
+  logo: LOGO,
 }
 
 export function AsciiTurntable({
-  shape = "token",
+  shape = "logo",
   path,
   viewBox = "0 0 24 24",
   contours,

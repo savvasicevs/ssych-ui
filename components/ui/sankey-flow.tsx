@@ -39,10 +39,12 @@ import { cn } from "@/lib/utils"
    · share = a node's amount ÷ total × 100
    · depth = amount × (plot height − the gaps) ÷ total
    2026-10-02 round 2: the sample is an exchange's month in place of a personal budget.
-   Trading fees $5.3M, staking $1.8M, listing fees $1.2M and market data $0.7M come in
+   Trading fees $5.3M, interest income $1.8M, listing fees $1.2M and market data $0.7M come in
    (total $9.0M); payroll $2.7M, operations $2.1M, treasury $1.9M, buybacks $1.5M and
    market maker rebates $0.8M go out (the same $9.0M). The smallest source is still about
-   20px deep: 0.7M × (292 − 3 × 9) ÷ 9.0M = 20.6. */
+   20px deep: 0.7M × (292 − 3 × 9) ÷ 9.0M = 20.6.
+   2026-11-30: interest on client cash took staking's row at the same $1.8M (no crypto
+   anywhere public). */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 /** the house order for things that must be told apart; nothing on this surface means up */
@@ -74,7 +76,7 @@ export interface SankeyFlowProps {
 
 const DEFAULT_SOURCES: FlowNode[] = [
   { id: "fees", label: "Trading fees", value: 5300000, color: "var(--chart-1)" },
-  { id: "staking", label: "Staking", value: 1800000, color: "var(--chart-4)" },
+  { id: "interest", label: "Interest income", value: 1800000, color: "var(--chart-4)" },
   { id: "listings", label: "Listing fees", value: 1200000, color: "var(--chart-2)" },
   { id: "data", label: "Market data", value: 700000, color: "var(--chart-5)" },
 ]

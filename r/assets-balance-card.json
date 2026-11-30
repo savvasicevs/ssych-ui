@@ -3,10 +3,9 @@
   "name": "assets-balance-card",
   "type": "registry:ui",
   "title": "Assets Balance Card",
-  "description": "A portfolio balance card with rolling odometer digits and an intraday chart you can drag taller, for crypto wallets and banking apps.",
+  "description": "A portfolio balance card with rolling odometer digits and an intraday chart you can drag taller, for brokerage and banking apps.",
   "categories": [
-    "charts",
-    "crypto"
+    "charts"
   ],
   "dependencies": [
     "clsx",

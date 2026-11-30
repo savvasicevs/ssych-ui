@@ -19,11 +19,11 @@ import { usePointed } from "@/components/ui/use-pointed"
    touch). A finger resting on a symbol (pressing it) or keyboard focus on it holds the tape,
    keeps that symbol full and dims the rest; each symbol is a real button now, so the
    keyboard can reach and hold it. Each symbol carries its mark through a renderIcon slot
-   (the preview passes the real token and company marks). The preview stage is 160px.
+   (the preview passes the real company marks). The preview stage is 160px.
    2026-11-09 motion pass: the drift eases up to speed and coasts to a stop (RAMP). The loop
    itself is a Web Animation on the compositor; only its playback rate is stepped per frame,
    and only for the ramp.
-   Formulas: none; every figure is the caller's (price, and the signed 24h move in percent). */
+   Formulas: none; every figure is the caller's (price, and the signed move on the day in percent). */
 
 const GREEN = "var(--chart-up)"
 const RED = "var(--chart-down)"
@@ -39,18 +39,19 @@ const FADE = "linear-gradient(90deg, transparent, black 40px, black calc(100% - 
 export interface TickerRow {
   symbol: string
   price: number
-  /** signed 24h move, percent */
+  /** signed move on the day, percent */
   change: number
 }
 
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
 const DEFAULT_ROWS: TickerRow[] = [
-  { symbol: "BTC", price: 97482.5, change: 1.84 },
-  { symbol: "ETH", price: 3714.2, change: -0.62 },
+  { symbol: "GOOGL", price: 176.42, change: 1.84 },
+  { symbol: "META", price: 585.3, change: -0.62 },
   { symbol: "NVDA", price: 138.27, change: 2.41 },
   { symbol: "AAPL", price: 229.86, change: 0.34 },
   { symbol: "SPY", price: 601.12, change: -0.18 },
-  { symbol: "TAO", price: 486.9, change: 4.07 },
-  { symbol: "SOL", price: 214.63, change: -1.29 },
+  { symbol: "TSLA", price: 250.08, change: 4.07 },
+  { symbol: "JPM", price: 212.47, change: -1.29 },
   { symbol: "AMZN", price: 227.48, change: 0.91 },
   { symbol: "MSFT", price: 452.3, change: -0.44 },
   { symbol: "VIX", price: 14.82, change: -3.15 },
@@ -108,7 +109,7 @@ function Pass({
 
 export interface TickerTapeProps {
   rows?: TickerRow[]
-  /** a symbol's mark (token or company logo) at `size` px; letters are never drawn for it */
+  /** a symbol's mark (a company logo) at `size` px; letters are never drawn for it */
   renderIcon?: (symbol: string, size: number) => ReactNode
   className?: string
 }

@@ -65,7 +65,9 @@ import { cn } from "@/lib/utils"
    the word in that hue, the other in ink. The dot before the button's label is gone too. The
    1×, 10×, 25× and 50× labels under the slider are removed; drag, the arrow keys, Home and End
    still set the leverage. The margin field shows focus on its own edge. Switching the side
-   changes no size: every line keeps its height. Formulas are unchanged. */
+   changes no size: every line keeps its height. Formulas are unchanged.
+   2026-11-30: the sample is gold against the dollar (XAU/USD, contracts in troy ounces, margin
+   in USD) in place of a bitcoin perpetual (no crypto anywhere public). Props are the same. */
 
 const GREEN = "var(--chart-up)"
 const RED = "var(--chart-down)"
@@ -117,10 +119,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
  * the slider as it moves; the white button reads the state of the ticket.
  */
 export function LeverageTicket({
-  symbol = "BTC-PERP",
-  base = "BTC",
-  quote = "USDC",
-  entry = 67412.5,
+  symbol = "XAU/USD",
+  base = "XAU",
+  quote = "USD",
+  entry = 4012.6,
   balance = 2500,
   defaultSide = "long",
   defaultMargin = "500",

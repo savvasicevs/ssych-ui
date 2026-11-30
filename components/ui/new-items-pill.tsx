@@ -39,12 +39,12 @@ import { usePointed } from "@/components/ui/use-pointed"
    LiveToggle (live-toggle.tsx), the same as the tapes', in ink without a dot, its look
    picked by the LiveToggleVariant around it. It reads Live while the tape may run, and its
    signal moves only while fills actually land (pointed at, or scrolled away). The sample
-   tape is on topic: invented tickers became a desk's real mix (BTC-USD, ETH-USD, SOL-USD
-   and TAO-USD on Coinbase, NVDA on Nasdaq) at plausible prices, sizes in each one's unit,
-   and the venue after the symbol; the default title (aria only) is "Desk fills, Coinbase and Nasdaq".
+   tape is on topic: invented tickers became a desk's real mix (AAPL, NVDA and MSFT on
+   Nasdaq, JPM and V on NYSE) at plausible prices, sizes in shares, and the venue after the
+   symbol; the default title (aria only) is "Desk fills, Nasdaq and NYSE".
    Formulas:
    · price = base × (1 + (g − 0.5) × 0.2%), g a hash of the fill's number
-   · size  = the instrument's range at a second hash h (BTC 0.005 to 0.825, NVDA 5 to 900 shares) */
+   · size  = the instrument's range at a second hash h (AAPL 5 to 600, NVDA 5 to 900 shares) */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const GREEN = "var(--chart-up)"
@@ -57,18 +57,19 @@ export interface FeedFill {
   symbol: string
   size: string
   price: string
-  /** where it printed (Coinbase, Nasdaq…); shown after the symbol when given */
+  /** where it printed (Nasdaq, NYSE…); shown after the symbol when given */
   venue?: string
 }
 
-/* a desk's mixed tape: four crypto pairs on Coinbase and one stock on Nasdaq. Size is in
-   the instrument's own unit (coins, or shares for NVDA); price walks within ±0.1% of base */
+/* a desk's mixed tape: three stocks on Nasdaq and two on NYSE. Size is in shares; price
+   walks within ±0.1% of base.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere). */
 const INSTRUMENTS = [
-  { symbol: "BTC-USD", venue: "Coinbase", base: 97482.5, size: (g: number) => (0.005 + g * 0.82).toFixed(4) },
-  { symbol: "ETH-USD", venue: "Coinbase", base: 3714.2, size: (g: number) => (0.05 + g * 18).toFixed(3) },
-  { symbol: "NVDA", venue: "Nasdaq", base: 138.27, size: (g: number) => String(Math.round(5 + g * 895)) },
-  { symbol: "SOL-USD", venue: "Coinbase", base: 214.63, size: (g: number) => (1 + g * 340).toFixed(2) },
-  { symbol: "TAO-USD", venue: "Coinbase", base: 486.9, size: (g: number) => (0.5 + g * 64).toFixed(2) },
+  { symbol: "AAPL", venue: "Nasdaq", base: 228.42, size: (g: number) => String(Math.round(5 + g * 595)) },
+  { symbol: "JPM", venue: "NYSE", base: 212.36, size: (g: number) => String(Math.round(5 + g * 395)) },
+  { symbol: "NVDA", venue: "Nasdaq", base: 134.27, size: (g: number) => String(Math.round(5 + g * 895)) },
+  { symbol: "MSFT", venue: "Nasdaq", base: 421.18, size: (g: number) => String(Math.round(2 + g * 298)) },
+  { symbol: "V", venue: "NYSE", base: 290.55, size: (g: number) => String(Math.round(2 + g * 348)) },
 ]
 
 /** Fixed session anchor so the tape never depends on the wall clock: the same
@@ -122,7 +123,7 @@ export function NewItemsPill({
   fills = DEFAULT_FILLS,
   intervalMs = 2600,
   live = true,
-  title = "Desk fills, Coinbase and Nasdaq",
+  title = "Desk fills, Nasdaq and NYSE",
   className,
 }: {
   fills?: FeedFill[]

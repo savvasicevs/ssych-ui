@@ -19,15 +19,15 @@ import { LiveFigure } from "@/components/ui/live-figure"
    Lab sketch: src/components/lab/EventFeed.tsx. Kept: days as groups, the data shape
    (symbol, time, headline, price, delta) and the tabular price column. Changed: no card
    around each day and no header band; the move is text in green or red, not a pill, and a
-   fall is red, not amber; the coin is a fill without a ring. Sample prices were not
+   fall is red, not amber; the mark is a fill without a ring. Sample prices were not
    plausible (one ticker at two far prices) and the headlines did not belong to their
    tickers: both are rewritten, and the two AAPL prints now agree with each other.
    Formulas:
    · price before = price / (1 + delta / 100)      (QRDX 41.86 / 0.918 = 45.60)
    · move         = price − price before           (41.86 − 45.60 = −3.74)
    · up and down  = count of events by the sign of delta (sample: 4 up, 1 down)
-   Marks (2026-09-30): a token shows its real mark (TokenIcon), a company or a wallet its
-   real logo (BrandIcon); two letters on an ink disc only where no mark exists.
+   Marks (2026-09-30): a company shows its real logo (BrandIcon) when a host passes one;
+   two letters on an ink disc only where no mark exists.
    Shipped alone: a mark is a disc in the brand's colour with the ticker's first letters in
    white; pass `renderIcon` to draw the real marks instead.
    2026-10-02 audit: the empty readout band at the top is gone (it was an nbsp at rest and
@@ -36,11 +36,14 @@ import { LiveFigure } from "@/components/ui/live-figure"
    at /45, hairlines at 4% and none under a day head, the pinned and pointed row on 12px
    corners, and the width set to 440 like the other AI and operations lists.
    2026-10-02 round 2: the sample is market moving events in place of consumer tech news:
-   an earnings beat with EPS against the estimate, a token listing and fund inflows today, a
+   an earnings beat with EPS against the estimate, an IPO debut and fund inflows today, a
    guidance cut and an analyst upgrade yesterday, each with the move it left. Prices stay
    under $1,000 so the price column holds. The formulas above use the QRDX print.
    2026-11-07: every issuer in the sample is invented (no real company may carry made-up
-   news), and a quiet "Sample data" line says so under the feed. */
+   news), and a quiet "Sample data" line says so under the feed.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere): the token listing is now a Nasdaq IPO debut, priced at $375.50 and up 9.8%
+   (412.30 / 1.098 = 375.50). */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const GREEN = "var(--chart-up)"
@@ -98,7 +101,7 @@ const DEFAULT_DAYS: FeedDay[] = [
     day: "Today, October 2",
     events: [
       { symbol: "TBRD", time: "16:20", headline: "Q3 EPS of $1.24 against $1.12 expected; platform revenue up 48% on the year.", price: 186.42, delta: 4.6 },
-      { symbol: "KVR", time: "14:05", headline: "Listed for spot trading on two new venues; USD and USDT books opened at 14:00.", price: 412.3, delta: 9.8 },
+      { symbol: "KVR", time: "14:05", headline: "Debuts on the Nasdaq after pricing its IPO at $375.50 a share; trading opened at 14:00.", price: 412.3, delta: 9.8 },
       { symbol: "ORLA", time: "11:30", headline: "Funds tracking it take $184M of net inflows, the fifth straight day of inflows.", price: 148.2, delta: 3.1 },
     ],
   },

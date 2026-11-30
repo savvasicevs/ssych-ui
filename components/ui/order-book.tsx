@@ -92,11 +92,16 @@ export interface OrderBookProps {
   className?: string
 }
 
-const TICK = 0.5
-/** 67,412.5 counted in half-dollar ticks */
-const MID_TICKS = 134825
+/** 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+ *  NVIDIA (NVDA) in one-cent ticks: best bid 182.44, best ask 182.46, a two-cent spread.
+ *  2026-11-30: the mid (182.45, was 134.25) and the price steps (0.01, 0.05, 0.1, 0.5) match
+ *  the public react-order-book repo. */
+const TICK = 0.01
+/** 182.45 counted in one-cent ticks */
+const MID_TICKS = 18245
 
-/** A seeded book: 48 levels a side, one tick off the mid, with gaps and a few walls. */
+/** A seeded book: 48 levels a side, one tick off the mid, with gaps and a few walls.
+ *  Sizes are whole shares in round lots of 100. */
 const DEFAULT_BOOK: { bids: OrderBookLevel[]; asks: OrderBookLevel[] } = (() => {
   let seed = 67412
   const rnd = () => {
@@ -108,7 +113,7 @@ const DEFAULT_BOOK: { bids: OrderBookLevel[]; asks: OrderBookLevel[] } = (() => 
     let t = MID_TICKS + dir
     for (let i = 0; i < 48; i++) {
       const wall = rnd() < 0.1 ? 3.2 : 1
-      out.push({ price: t * TICK, size: Math.round((0.06 + rnd() * 1.4 * (1 + i / 24)) * wall * 1000) / 1000 })
+      out.push({ price: Math.round(t) / 100, size: Math.max(100, Math.round((0.06 + rnd() * 1.4 * (1 + i / 24)) * wall * 20) * 100) })
       t += dir * (1 + Math.floor(rnd() * 3))
     }
     return out
@@ -116,7 +121,7 @@ const DEFAULT_BOOK: { bids: OrderBookLevel[]; asks: OrderBookLevel[] } = (() => 
   return { bids: side(-1), asks: side(1) }
 })()
 
-const DEFAULT_GROUPINGS = [0.5, 1, 5, 10]
+const DEFAULT_GROUPINGS = [0.01, 0.05, 0.1, 0.5]
 
 type Side = "bid" | "ask"
 type Row = { price: number; size: number; total: number; money: number }
@@ -173,14 +178,19 @@ function ladder(levels: OrderBookLevel[], side: Side, step: number, tick: number
   })
 }
 
+/** a fed size: a book counted in whole shares stays in round lots of 100 (2026-11-27, so the
+ *  stock demo never shows a fractional share); any other book keeps three decimals, as before */
+const fedSize = (v: number, whole: boolean) => (whole ? Math.max(100, Math.round(v / 100) * 100) : Math.max(0.01, Math.round(v * 1000) / 1000))
+
 /** one feed step on one side: nudge a few sizes, sometimes pull or add a level past the touch */
 function stepSide(levels: OrderBookLevel[], side: Side, tick: number, rnd: () => number): OrderBookLevel[] {
   const sorted = [...levels].sort((a, b) => (side === "bid" ? b.price - a.price : a.price - b.price))
+  const whole = sorted.every((l) => Number.isInteger(l.size))
   const reach = Math.min(12, sorted.length)
   for (let k = 0; k < 3 && reach > 0; k++) {
     const i = Math.floor(rnd() * reach)
     const l = sorted[i]
-    sorted[i] = { price: l.price, size: Math.max(0.01, Math.round(l.size * (0.55 + rnd()) * 1000) / 1000) }
+    sorted[i] = { price: l.price, size: fedSize(l.size * (0.55 + rnd()), whole) }
   }
   if (rnd() < 0.25 && reach > 3) {
     const i = 1 + Math.floor(rnd() * (reach - 1))
@@ -189,7 +199,7 @@ function stepSide(levels: OrderBookLevel[], side: Side, tick: number, rnd: () =>
       /* a new level in the gap behind level i-1, when there is one */
       const dir = side === "bid" ? -1 : 1
       const p = sorted[i - 1].price + dir * tick
-      if (Math.abs(p - sorted[i].price) > tick / 2) sorted.splice(i, 0, { price: p, size: Math.round((0.08 + rnd() * 0.9) * 1000) / 1000 })
+      if (Math.abs(p - sorted[i].price) > tick / 2) sorted.splice(i, 0, { price: p, size: fedSize((0.08 + rnd() * 0.9) * (whole ? 1000 : 1), whole) })
     }
   }
   return sorted
@@ -288,15 +298,15 @@ const Level = memo(function Level({
  * While the book is pointed at, a demo feed moves it.
  */
 export function OrderBook({
-  symbol = "BTC-USD",
-  unit = "BTC",
+  symbol = "NVDA",
+  unit = "shares",
   bids = DEFAULT_BOOK.bids,
   asks = DEFAULT_BOOK.asks,
   tick = TICK,
   groupings = DEFAULT_GROUPINGS,
   rows = 6,
-  priceDp = 1,
-  sizeDp = 3,
+  priceDp = 2,
+  sizeDp = 0,
   feed = true,
   className,
 }: OrderBookProps) {

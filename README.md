@@ -1,7 +1,7 @@
 # ssych ui
 
 **Components for dense trading and agent screens.** Order books, candlesticks,
-heatmaps, swap tickets, screeners and agent consoles, built for screens people
+heatmaps, order tickets, screeners and agent consoles, built for screens people
 have to read fast and trust. Every chart is hand drawn SVG, no chart runtime.
 Copy the code, or install any component with the shadcn CLI.
 
@@ -18,13 +18,13 @@ Copy the code, or install any component with the shadcn CLI.
 </tr>
 <tr>
 <td><img src="listing-images/ssych/08-market-heatmap.png" alt="Market heatmap"><br><code>market-heatmap</code></td>
-<td><img src="listing-images/ssych/09-swap-ticket.png" alt="Swap ticket"><br><code>swap-ticket</code></td>
+<td><img src="listing-images/ssych/02-components.png" alt="Every component on ssych.com"><br><a href="https://ssych.com/library/components">all components</a></td>
 </tr>
 </table>
 
 ## What you get
 
-- **116 free components, MIT.** Use them in anything, commercial included.
+- **110 free components, MIT.** Use them in anything, commercial included.
 - **No chart library.** Charts are plain SVG you can read and change, nothing extra in your bundle.
 - **Made for dense data.** Tables, tickets, tapes and charts that stay readable when the screen is full.
 - **Your code.** shadcn CLI drops the file into your project, no package to keep updated.
@@ -41,15 +41,23 @@ npx shadcn@latest add https://ssych.com/r/order-book.json
 
 Swap `order-book` for any free slug below.
 
-## Free family — MIT (116 components)
+## Components by need
 
-`accordion` · `account-dropdown` · `agent-run-timeline` · `alert-stack` · `allocation-treemap` · `amount-slider` · `amount` · `analyst-radar` · `approval-quorum` · `ascii-badge` · `ascii-turntable` · `assets-balance-card` · `automation-builder` · `avatar-stack` · `balance-chart` · `balance-header` · `bento-gallery` · `browser-window` · `candlestick` · `card-grid` · `card-list` · `card-stack` · `comb-rows` · `cross-chain-swap` · `crypto-fiat` · `cutout-card` · `date-range-picker` · `depth-chart` · `dialog-stack` · `donut-chart` · `dotted-area-chart` · `empty-state` · `equity-drawdown` · `event-feed` · `execution-controls` · `file-tree` · `fills-blotter` · `flow-bars` · `gantt-mini` · `glass-badge` · `gold-badge` · `graph-comparison` · `health-gauge` · `heat-calendar` · `historical-eps` · `holdings-table` · `holo-badge` · `inbox` · `index-card` · `info-card` · `inline-slider` · `kanban-board` · `kpi-card-row` · `leverage-ticket` · `lightning-badge` · `macbook-frame` · `macos-dock` · `market-heatmap` · `market-shelf` · `market-snapshot` · `market-watchlist` · `matrix-ticker-board` · `metal-badge` · `modal` · `model-comparison` · `morph-disclosure` · `mouse-trail-cta` · `neon-badge` · `new-items-pill` · `news-card` · `onboarding-checklist` · `order-book` · `order-ticket` · `payment-card` · `performance-chart` · `positions-table` · `preferences-card` · `price-scrubber` · `price-target-fan` · `project-card` · `project-index` · `quick-ticket` · `radial-gauge` · `range-navigator` · `ratings-radar` · `release-feed` · `request-log` · `returns-calendar` · `sankey-flow` · `scatter-plot` · `screen-shuffle` · `sectors-donut` · `segmented-control` · `series-spotlight` · `setup-stepper` · `sidebar` · `simple-chart` · `sma-chart` · `stacked-bars` · `stat-tile` · `stone-badge` · `swap-confirm` · `swap-ticket` · `tape-flow` · `ticker-tape` · `tool-call-card` · `top-coins` · `total-balance` · `trade-journal-table` · `trade-tape` · `uptime-bars` · `view-switch` · `vitals-strip` · `volume-profile` · `wallet-drawer` · `watchlist-stack`
+- **[Order book and market depth](https://ssych.com/library/s/order-book)**: `order-book` · `depth-chart` · `trade-tape` · `volume-profile`
+- **[Candlestick and financial charts](https://ssych.com/library/s/financial-charts)**: `candlestick` · `sma-chart` · `range-navigator` · `equity-drawdown` · `performance-chart` · `price-target-fan` · `historical-eps`
+- **[Order entry and positions](https://ssych.com/library/s/trading-tables)**: `order-ticket` · `quick-ticket` · `leverage-ticket` · `execution-controls` · `positions-table` · `fills-blotter`
+- **[Finance dashboard](https://ssych.com/library/s/finance-dashboard)**: `total-balance` · `kpi-card-row` · `sankey-flow` · `sectors-donut` · `stacked-bars` · `payment-card`
+- **[Stock ticker and watchlists](https://ssych.com/library/s/stock-ticker)**: `ticker-tape` · `matrix-ticker-board` · `watchlist-stack` · `index-card` · `market-shelf`
+
+## Free family — MIT (110 components)
+
+`accordion` · `agent-run-timeline` · `alert-stack` · `allocation-treemap` · `amount-slider` · `amount` · `analyst-radar` · `approval-quorum` · `ascii-badge` · `ascii-turntable` · `assets-balance-card` · `automation-builder` · `avatar-stack` · `balance-chart` · `balance-header` · `bento-gallery` · `browser-window` · `candlestick` · `card-grid` · `card-list` · `card-stack` · `comb-rows` · `cutout-card` · `date-range-picker` · `depth-chart` · `dialog-stack` · `donut-chart` · `dotted-area-chart` · `empty-state` · `equity-drawdown` · `event-feed` · `execution-controls` · `file-tree` · `fills-blotter` · `flow-bars` · `gantt-mini` · `glass-badge` · `gold-badge` · `graph-comparison` · `health-gauge` · `heat-calendar` · `historical-eps` · `holdings-table` · `holo-badge` · `inbox` · `index-card` · `info-card` · `inline-slider` · `kanban-board` · `kpi-card-row` · `leverage-ticket` · `lightning-badge` · `macbook-frame` · `macos-dock` · `market-heatmap` · `market-shelf` · `market-snapshot` · `market-watchlist` · `matrix-ticker-board` · `metal-badge` · `modal` · `model-comparison` · `morph-disclosure` · `mouse-trail-cta` · `neon-badge` · `new-items-pill` · `news-card` · `onboarding-checklist` · `order-book` · `order-ticket` · `payment-card` · `performance-chart` · `positions-table` · `preferences-card` · `price-scrubber` · `price-target-fan` · `project-card` · `project-index` · `quick-ticket` · `radial-gauge` · `range-navigator` · `ratings-radar` · `release-feed` · `request-log` · `returns-calendar` · `sankey-flow` · `scatter-plot` · `screen-shuffle` · `sectors-donut` · `segmented-control` · `series-spotlight` · `setup-stepper` · `sidebar` · `simple-chart` · `sma-chart` · `stacked-bars` · `stat-tile` · `stone-badge` · `swap-confirm` · `tape-flow` · `ticker-tape` · `tool-call-card` · `total-balance` · `trade-journal-table` · `trade-tape` · `uptime-bars` · `view-switch` · `vitals-strip` · `volume-profile` · `watchlist-stack`
 
 ## Paid screens and landing pages
 
 ![A paid screen built from these components](listing-images/ssych/04-trading-terminal.png)
 
-Composed dashboards and landing pages (18 of them) are sold separately at https://ssych.com/library.
+Composed dashboards and landing pages (17 of them) are sold separately at https://ssych.com/library.
 None of their code is in this repo, and nothing in this repo is paid: every
 component listed above is MIT. One name is used twice: the free `market-watchlist` component here is MIT, and a paid screen of the same name is sold on the site; install the free one from this repo's `components/ui`.
 

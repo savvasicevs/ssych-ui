@@ -98,10 +98,12 @@ const clock = (m: number) => {
  * label row.
  */
 export function SimpleChart({
-  name = "Ethereum",
-  symbol = "ETH",
-  last = 3050,
-  change = 1.4,
+  /* demo default: spot gold, which trades nearly round the clock, so the 1D window of 24 hours holds.
+     2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
+  name = "Gold",
+  symbol = "XAU/USD",
+  last = 2650.4,
+  change = 0.85,
   className,
 }: {
   name?: string

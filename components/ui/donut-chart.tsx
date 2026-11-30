@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 /* Donut Chart, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
    · the ring is one ink at several strengths, strongest for the largest slice, not a hue
-     per coin. The slice being pointed at (or picked) takes the accent, on the ring and in
+     per holding. The slice being pointed at (or picked) takes the accent, on the ring and in
      the list. Same decision as the Sectors Donut rebuild
    · arcs are filled shapes, 9px deep, not 9px strokes that grow to 12px
    · the centre figure is 13px, so the component has no large size at all
@@ -72,14 +72,17 @@ export interface DonutChartProps {
   className?: string
 }
 
-/* The top five positions of the sample book, then every remaining position summed into
-   one band. `Other` is the arithmetic of the tail, never a hand-typed figure. */
+/* The top five positions of the sample stock book, then every remaining position summed into
+   one band. `Other` is the arithmetic of the tail, never a hand-typed figure. Each value is
+   whole shares × price: NVDA 202 × $134.35, AAPL 55 × $227.52, MSFT 10 × $421.18,
+   AMZN 16 × $198.07, TSLA 12 × $250.08; the sum is $63,990.08, shown as $64.0K.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
 const DEFAULT_SLICES: DonutDatum[] = [
-  { name: "Bitcoin", value: 27139.98 },
-  { name: "Ethereum", value: 12505 },
-  { name: "Solana", value: 4144 },
-  { name: "Avalanche", value: 3283.2 },
-  { name: "Dogecoin", value: 2997 },
+  { name: "NVIDIA", value: 27138.7 },
+  { name: "Apple", value: 12513.6 },
+  { name: "Microsoft", value: 4211.8 },
+  { name: "Amazon", value: 3169.12 },
+  { name: "Tesla", value: 3000.96 },
   { name: "11 others", value: 13955.9 },
 ]
 

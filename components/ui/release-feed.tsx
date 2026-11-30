@@ -36,9 +36,11 @@ import { GLIDE, SEGMENT_OFF, THUMB, TRACK } from "@/components/ui/control-classe
    as the filter writes it (Added, Changed, Fixed), the date sits at 10.5px /45, and the
    width is 440 like the other AI and operations lists.
    2026-10-02 round 2: the sample is an exchange API changelog in place of the library's
-   own: SOL-PERP and TAO-PERP markets, the order rate limit raised to 20 a second, gaps in
-   websocket book snapshots fixed, funding settlement times, a batch order endpoint. The
-   counts hold at 2 added, 2 changed, 1 fixed over 5 notes. */
+   own: EUR/USD and GBP/USD spot FX, the order rate limit raised to 20 a second, gaps in
+   websocket book snapshots fixed, when margin interest is charged, a batch order endpoint.
+   The counts hold at 2 added, 2 changed, 1 fixed over 5 notes.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). FX pairs took the two perp markets, margin interest took funding. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -69,7 +71,7 @@ const DEFAULT_RELEASES: Release[] = [
     version: "2.14.0",
     date: "Sep 30",
     notes: [
-      { kind: "added", text: "SOL-PERP and TAO-PERP markets, up to 20× leverage." },
+      { kind: "added", text: "EUR/USD and GBP/USD spot FX, up to 30× leverage." },
       { kind: "changed", text: "Order rate limit raised to 20 requests a second per key." },
     ],
   },
@@ -78,7 +80,7 @@ const DEFAULT_RELEASES: Release[] = [
     date: "Sep 24",
     notes: [
       { kind: "fixed", text: "Gaps in websocket book snapshots after a reconnect." },
-      { kind: "changed", text: "Funding settles every 8 hours, at 00:00, 08:00 and 16:00 UTC." },
+      { kind: "changed", text: "Margin interest accrues daily and is charged on the 1st of each month." },
     ],
   },
   {

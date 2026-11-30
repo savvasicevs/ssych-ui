@@ -29,7 +29,7 @@ import { usePointed } from "@/components/ui/use-pointed"
    no card, shadow, dotted ground, gradient bars or glow; no capitals and no mono; the
    live feed drew from Math.random and the clock, it now continues the same seeded walk,
    so two mounts print the same tape. "Flow ratio 64% buy" was typed in; it is worked out
-   from the buffer. "Volume × 120 units" meant nothing; volume is BTC. "60 fps" is gone.
+   from the buffer. "Volume × 120 units" meant nothing; volume is in shares (it was BTC until 2026-11-27). "60 fps" is gone.
    2026-10-02 audit: his calls first. The tape is still at rest and its feed runs only while
    the pointer is on it (usePointed); the toggle pins it on, and while paused it shows a
    filled play mark reading "Play", while live the pulsing green dot reading "Live", inside
@@ -44,11 +44,14 @@ import { usePointed } from "@/components/ui/use-pointed"
    feed exactly as before.
    Formulas:
    · change on a print  = price − price of the print before
-   · buy share, a print = 0.5 + change / 25, held between 5% and 95%
-   · bar height         = min(1, volume / 10 BTC)
+   · buy share, a print = 0.5 + change / 0.25, held between 5% and 95%
+   · bar height         = min(1, volume / 1,000 shares)
    · bar strength       = 35% + |buy share − 50%| × 2 × 60% of the hue
    · buy share, buffer  = Σ (volume × buy share) / Σ volume; sell share = 100% − buy share
-   · traded, buffer     = Σ volume */
+   · traded, buffer     = Σ volume
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+   The walk is Tesla (TSLA) from $250.12: a print moves −6 to +6 cents and carries 150 to 940
+   shares, so the change, the buy share and the bar height keep the reach they had. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const GREEN = "var(--chart-up)"
@@ -58,8 +61,8 @@ const M = 2147483647
 const BUFFER = 48
 /** one print every 400 ms */
 const BEAT = 400
-/** the volume that fills a bar, in BTC */
-const FULL = 10
+/** the volume that fills a bar, in shares */
+const FULL = 1000
 
 const W = 520
 const H = 112
@@ -70,7 +73,7 @@ export interface TickBar {
   id: number
   /** hh:mm:ss */
   timestamp: string
-  /** size of the print, in BTC */
+  /** size of the print, in shares */
   volume: number
   /** 0 to 1, the share of the print that lifted the offer */
   buyRatio: number
@@ -101,15 +104,16 @@ const clock = (id: number) => {
 function grow(prev: { id: number; price: number }, seed: number): { tick: TickBar; seed: number } {
   const a = (seed * 16807) % M
   const b = (a * 16807) % M
-  const delta = Math.round((a / M - 0.48) * 12.5 * 100) / 100
+  /* whole cents, −6 to +6 */
+  const delta = Math.round((a / M - 0.48) * 12.5) / 100
   const id = prev.id + 1
   return {
     seed: b,
     tick: {
       id,
       timestamp: clock(id),
-      volume: (15 + (b % 80)) / 10,
-      buyRatio: Math.min(0.95, Math.max(0.05, 0.5 + delta / 25)),
+      volume: (15 + (b % 80)) * 10,
+      buyRatio: Math.min(0.95, Math.max(0.05, 0.5 + delta / 0.25)),
       price: Math.round((prev.price + delta) * 100) / 100,
       delta,
     },
@@ -138,7 +142,7 @@ const fill = (t: TickBar) => `color-mix(in srgb, ${t.buyRatio >= 0.5 ? GREEN : R
  * Order flow as a row of bars: height is size, hue is the side that pressed, strength is
  * how one-sided the print was. Scrubbing reads any print in place of the latest one.
  */
-export function TapeFlow({ symbol = "BTC-USD", base = 64280.5, seed = 42, initialLive = false, className }: TapeFlowProps) {
+export function TapeFlow({ symbol = "TSLA", base = 250.12, seed = 42, initialLive = false, className }: TapeFlowProps) {
   const reduced = useReducedMotion()
   const uid = useId().replace(/:/g, "")
   const box = useRef<SVGSVGElement>(null)
@@ -240,7 +244,7 @@ export function TapeFlow({ symbol = "BTC-USD", base = 64280.5, seed = 42, initia
           viewBox={`0 0 ${W} ${H + 6}`}
           className="block w-full cursor-crosshair touch-none overflow-visible"
           role="img"
-          aria-label={`${symbol} order flow, last ${ticks.length} prints, ${traded.toFixed(1)} BTC traded, ${pct(bought)} bought and ${100 - Math.round(bought * 100)}% sold, latest $${usd(latest.price)}`}
+          aria-label={`${symbol} order flow, last ${ticks.length} prints, ${traded.toLocaleString("en-US")} shares traded, ${pct(bought)} bought and ${100 - Math.round(bought * 100)}% sold, latest $${usd(latest.price)}`}
           onPointerMove={(e) => setHover(at(e.clientX))}
           onPointerLeave={() => setHover(null)}
           onClick={(e) => {
@@ -290,7 +294,7 @@ export function TapeFlow({ symbol = "BTC-USD", base = 64280.5, seed = 42, initia
         {hot ? (
           <>
             <span className="truncate">
-              <span className="text-foreground/90">{hot.volume.toFixed(1)} BTC</span> at {hot.timestamp}
+              <span className="text-foreground/90">{hot.volume.toLocaleString("en-US")} shares</span> at {hot.timestamp}
             </span>
             <span className="flex shrink-0 items-center gap-2">
               <span style={{ color: GREEN }}>{buy}% buy</span>

@@ -20,12 +20,15 @@ import { ScrubLine } from "@/components/ui/scrub-line"
    to see all, tiles of mark, name, price, the day's change and a 7 day line. Changed: no
    outlined tiles, the flame beside the title is gone, the change is signed coloured text
    with no chip, "See all" is ink (it was blue). Each week's line takes the direction of its
-   week, green up and red down (colour pass, 2026-09-30). Coin marks keep
+   week, green up and red down (colour pass, 2026-09-30). Marks keep
    their own colour: a disc in var(--coin-<symbol>) with white letters, or the real mark
    through `renderIcon`; a symbol with no colour on file is two letters on ink.
    Sample data fixed: the sketch priced BNB at $0.10 and XRP at $7.85 and listed Solana
-   twice at two prices. The four are now BNB, SOL, XRP and DOGE at plausible prices, and
+   twice at two prices. The four were then BNB, SOL, XRP and DOGE at plausible prices, and
    each week's line ends on the price it is shown with.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere). The four tiles are Apple, NVIDIA, Tesla and Microsoft; See all adds Amazon,
+   Alphabet, Meta and the SPY S&P 500 ETF.
    Formulas:
    · week's change   (last − first of the 7 day series) ÷ first × 100
    · week's range    lowest and highest of the 7 day series
@@ -33,7 +36,7 @@ import { ScrubLine } from "@/components/ui/scrub-line"
    tile being pointed at, and keeps its height when empty so nothing jumps.
    2026-10-02 audit: a tile showed two windows at once (the 24h change in red beside a green
    7 day line), so the line is ink now and only the 24h change carries a hue; the week is
-   read in the pointed line under the shelf ("SOL 7d −6.3%, $139.20 to $158.10", no dots).
+   read in the pointed line under the shelf ("TSLA 7d −4.2%, $249.85 to $270.95", no dots).
    "See all" did nothing in the preview: it is the control material's BUTTON and, unless the
    host passes `onSeeAll`, it opens a popup listing every market (the shelf shows the first
    `tiles`, 4 by default, and the sample has 8). Ticker 10px, change 11px.
@@ -70,15 +73,15 @@ const RED = "var(--chart-down)"
 /** A hue as text: its lightness is capped in the light theme so small figures stay readable. */
 const ink = (c: string) => `oklch(from ${c} min(l, var(--ink-l, 1)) c h)`
 
-/** brand colours of the sample coins, each the fallback of its --coin-<symbol> property */
+/** brand colours of the sample stocks, each the fallback of its --coin-<symbol> property */
 const COIN: Record<string, string> = {
-  BNB: "var(--coin-bnb, #f3ba2f)",
-  SOL: "var(--coin-sol, #9945ff)",
-  XRP: "var(--coin-xrp, #23292f)",
-  DOGE: "var(--coin-doge, #c2a633)",
+  AAPL: "var(--coin-aapl, #8e8e93)",
+  NVDA: "var(--coin-nvda, #76b900)",
+  TSLA: "var(--coin-tsla, #cc0000)",
+  MSFT: "var(--coin-msft, #00a4ef)",
 }
 
-/** a coin's mark: a disc in its own colour with its first letters in white; a symbol with no
+/** an asset's mark: a disc in its own colour with its first letters in white; a symbol with no
  *  colour on file is two letters on ink. `renderIcon` draws the real mark instead. */
 function Mark({ symbol, size, renderIcon }: { symbol: string; size: number; renderIcon?: (symbol: string, size: number) => ReactNode }) {
   if (renderIcon) return <>{renderIcon(symbol, size)}</>
@@ -119,7 +122,7 @@ export interface MarketShelfProps {
   onSeeAll?: () => void
   /** how many markets the shelf shows as tiles; "See all" lists the rest too */
   tiles?: number
-  /** draws a coin's mark in place of the coloured disc */
+  /** draws an asset's mark in place of the coloured disc */
   renderIcon?: (symbol: string, size: number) => ReactNode
   className?: string
 }
@@ -142,14 +145,14 @@ function bridge(start: number, end: number, seed: number, n: number, wobble: num
 const week = (price: number, weekChange: number, seed: number) => bridge(price / (1 + weekChange / 100), price, seed, 28, price * 0.05)
 
 const DEFAULT_MARKETS: ShelfMarket[] = [
-  { name: "BNB", symbol: "BNB", change: 5.6, week: week(578, 4.1, 19) },
-  { name: "Solana", symbol: "SOL", change: -2.2, week: week(148.2, -6.3, 11) },
-  { name: "XRP", symbol: "XRP", change: -1.2, week: week(2.2, 2.4, 13) },
-  { name: "Dogecoin", symbol: "DOGE", change: 3.1, week: week(0.162, -3.8, 17) },
-  { name: "Bitcoin", symbol: "BTC", change: 1.4, week: week(67412, 3.2, 23) },
-  { name: "Ethereum", symbol: "ETH", change: -0.8, week: week(3391, -1.6, 29) },
-  { name: "Cardano", symbol: "ADA", change: 2.3, week: week(0.452, 5.1, 31) },
-  { name: "Avalanche", symbol: "AVAX", change: -3.4, week: week(28.9, -7.2, 37) },
+  { name: "Apple", symbol: "AAPL", change: 0.9, week: week(228.14, 2.1, 19) },
+  { name: "NVIDIA", symbol: "NVDA", change: 2.8, week: week(134.25, 5.4, 11) },
+  { name: "Tesla", symbol: "TSLA", change: -1.7, week: week(249.85, -4.2, 13) },
+  { name: "Microsoft", symbol: "MSFT", change: -0.4, week: week(421.3, 1.1, 17) },
+  { name: "Amazon", symbol: "AMZN", change: 1.2, week: week(198.4, 3.0, 23) },
+  { name: "Alphabet", symbol: "GOOGL", change: -0.6, week: week(176.1, -1.3, 29) },
+  { name: "Meta Platforms", symbol: "META", change: 0.7, week: week(585.46, 2.6, 31) },
+  { name: "SPDR S&P 500 ETF", symbol: "SPY", change: 0.3, week: week(590.12, 0.8, 37) },
 ]
 
 const W = 56
@@ -306,7 +309,7 @@ export function MarketShelf({ title = "Trending", markets = DEFAULT_MARKETS, onS
                 <Mark symbol={r.symbol} size={24} renderIcon={renderIcon} />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[11.5px] font-medium leading-tight text-foreground/90">{r.name}</span>
-                  {/* the ticker only when it says something the name does not (BNB, XRP are both) */}
+                  {/* the ticker only when it says something the name does not (a name that is its ticker) */}
                   {r.symbol !== r.name && <span className="text-[10px] text-foreground/45">{r.symbol}</span>}
                 </span>
               </motion.span>

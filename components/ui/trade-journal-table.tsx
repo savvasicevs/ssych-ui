@@ -65,12 +65,15 @@ const FEE_RATE = 0.0005
 const fees = (r: JournalRow) => r.notional * FEE_RATE * (r.status === "Open" ? 1 : 2)
 const net = (r: JournalRow) => (r.pnl ?? 0) - fees(r)
 
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+   NVDA shares: gross P&L = (exit − entry) × qty for a long, (entry − exit) × qty for a short;
+   notional = entry × qty */
 const DEFAULT_ROWS: JournalRow[] = [
-  { id: "t-1041877-6", at: "2026-08-23T15:09:00", asset: "BTC", side: "Long", qty: 0.1546, notional: 11951, entry: 77288, exit: null, pnl: null, slippage: 0, holdMin: null, status: "Open" },
-  { id: "t-1041877-5", at: "2026-07-30T11:22:00", asset: "BTC", side: "Long", qty: 0.08, notional: 5167, entry: 64590, exit: 72660, pnl: 645.6, slippage: 0, holdMin: 1445, status: "Win" },
-  { id: "t-1041877-4", at: "2026-07-27T16:11:00", asset: "BTC", side: "Short", qty: 0.05, notional: 3261, entry: 65220, exit: 64914, pnl: 15.3, slippage: 0.292, holdMin: 16, status: "Win" },
-  { id: "t-1041877-3", at: "2026-07-20T17:27:00", asset: "BTC", side: "Short", qty: 0.02, notional: 1298, entry: 64890, exit: 65963, pnl: -21.46, slippage: 0, holdMin: 966, status: "Loss" },
-  { id: "t-1041877-2", at: "2026-07-20T16:18:00", asset: "BTC", side: "Long", qty: 0.06, notional: 3884, entry: 64734, exit: 65000, pnl: 15.96, slippage: 0, holdMin: 887, status: "Win" },
+  { id: "t-1041877-6", at: "2026-08-23T15:09:00", asset: "NVDA", side: "Long", qty: 90, notional: 12046.5, entry: 133.85, exit: null, pnl: null, slippage: 0, holdMin: null, status: "Open" },
+  { id: "t-1041877-5", at: "2026-07-30T11:22:00", asset: "NVDA", side: "Long", qty: 40, notional: 4649.6, entry: 116.24, exit: 131.44, pnl: 608, slippage: 0, holdMin: 1445, status: "Win" },
+  { id: "t-1041877-4", at: "2026-07-27T16:11:00", asset: "NVDA", side: "Short", qty: 25, notional: 3240.5, entry: 129.62, exit: 129.01, pnl: 15.25, slippage: 0.02, holdMin: 16, status: "Win" },
+  { id: "t-1041877-3", at: "2026-07-20T17:27:00", asset: "NVDA", side: "Short", qty: 10, notional: 1287.5, entry: 128.75, exit: 130.89, pnl: -21.4, slippage: 0, holdMin: 966, status: "Loss" },
+  { id: "t-1041877-2", at: "2026-07-20T16:18:00", asset: "NVDA", side: "Long", qty: 30, notional: 3852.9, entry: 128.43, exit: 128.96, pnl: 15.9, slippage: 0, holdMin: 887, status: "Win" },
 ]
 
 /** a range keeps the trades opened within that many days of the newest one */
@@ -127,7 +130,7 @@ export function TradeJournalTable({
 }: {
   rows?: JournalRow[]
   title?: string
-  /** draws an asset's mark (a token or company logo) before its name (2026-10-06); none left out */
+  /** draws an asset's mark (a company logo) before its name (2026-10-06); none left out */
   renderIcon?: (symbol: string, size: number) => ReactNode
   className?: string
 }) {
@@ -242,7 +245,8 @@ export function TradeJournalTable({
                 {r.side}
               </span>
               <span role="cell" className="text-right text-[12px] text-foreground/90">
-                {r.qty.toFixed(4)}
+                {/* whole shares read as whole numbers; a fractional size keeps four places */}
+                {Number.isInteger(r.qty) ? r.qty.toLocaleString("en-US") : r.qty.toFixed(4)}
               </span>
               <span role="cell" className="text-right text-[12px] text-foreground/90">
                 {r.entry.toLocaleString("en-US")}

@@ -36,7 +36,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control"
    SegmentedControl) on its right. The rail shows symbols only (the shown series' return
    is the sub line, so printing it again on its chip would be a figure twice); the lit chip
    wears the control thumb and the rest read at /60 through SEGMENT_OFF instead of an
-   element opacity, and an optional `renderIcon` slot draws token marks in the chips. The
+   element opacity, and an optional `renderIcon` slot draws brand marks in the chips. The
    pointed day reads in the shared ChartCard (date, close, return in its hue) with the
    return tagged on the axis by AxisTag, and the header holds still while scrubbing.
    Gridlines are solid at 5% with 0% the stronger, axis text /45, no dot separators. 500
@@ -72,7 +72,7 @@ export interface SeriesSpotlightProps {
   /** the series lit on arrival */
   lit?: string
   title?: string
-  /** draws a token's mark in its rail chip */
+  /** draws a stock's mark in its rail chip */
   renderIcon?: (symbol: string, size: number) => ReactNode
   className?: string
 }
@@ -94,24 +94,26 @@ const dayLabel = (d: number) => {
 /* 180 days ending Aug 11 2026: day 43 of the year (Feb 13) to day 222 */
 const DEFAULT_LABELS = Array.from({ length: N }, (_, i) => dayLabel(43 + i))
 
-/** `base` is the first close, `beta` how hard the token takes the shared market move,
- *  `vol` its own noise, `drift` its trend across the 180 days */
-const TOKENS = [
-  { sym: "BTC", name: "Bitcoin", base: 68420, beta: 1, vol: 0.55, drift: 0.22 },
-  { sym: "ETH", name: "Ethereum", base: 3248, beta: 1.15, vol: 0.7, drift: 0.14 },
-  { sym: "SOL", name: "Solana", base: 172.4, beta: 1.45, vol: 1, drift: 0.34 },
-  { sym: "BNB", name: "BNB", base: 604.2, beta: 0.85, vol: 0.5, drift: 0.09 },
-  { sym: "XRP", name: "XRP", base: 2.14, beta: 1.05, vol: 0.9, drift: -0.06 },
-  { sym: "DOGE", name: "Dogecoin", base: 0.1842, beta: 1.6, vol: 1.3, drift: -0.18 },
-  { sym: "ADA", name: "Cardano", base: 0.7215, beta: 1.2, vol: 0.85, drift: -0.11 },
-  { sym: "AVAX", name: "Avalanche", base: 31.62, beta: 1.3, vol: 0.95, drift: 0.05 },
-  { sym: "LINK", name: "Chainlink", base: 17.44, beta: 1.1, vol: 0.75, drift: 0.17 },
-  { sym: "NEAR", name: "NEAR Protocol", base: 5.42, beta: 1.5, vol: 1.15, drift: 0.41 },
-  { sym: "SUI", name: "Sui", base: 3.284, beta: 1.4, vol: 1.05, drift: 0.28 },
-  { sym: "ARB", name: "Arbitrum", base: 0.9124, beta: 1.25, vol: 0.9, drift: -0.14 },
+/** `base` is the first close, `beta` how hard the stock takes the shared market move,
+ *  `vol` its own noise, `drift` its trend across the 180 days. Bases are set so the last
+ *  close lands near the late 2026 price (NVDA $134, AAPL $228, MSFT $421, SPY $590...).
+ *  2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
+const STOCKS = [
+  { sym: "NVDA", name: "NVIDIA", base: 104.83, beta: 1.7, vol: 1.3, drift: 0.06 },
+  { sym: "AAPL", name: "Apple", base: 213.81, beta: 1, vol: 0.6, drift: -0.06 },
+  { sym: "MSFT", name: "Microsoft", base: 386.79, beta: 0.95, vol: 0.55, drift: -0.08 },
+  { sym: "AMZN", name: "Amazon", base: 184.65, beta: 1.2, vol: 0.75, drift: -0.05 },
+  { sym: "GOOGL", name: "Alphabet", base: 156.65, beta: 1.1, vol: 0.75, drift: -0.04 },
+  { sym: "META", name: "Meta Platforms", base: 461.51, beta: 1.3, vol: 0.9, drift: -0.12 },
+  { sym: "TSLA", name: "Tesla", base: 261.75, beta: 1.9, vol: 1.6, drift: -0.3 },
+  { sym: "JPM", name: "JPMorgan Chase", base: 198.97, beta: 0.8, vol: 0.5, drift: -0.04 },
+  { sym: "V", name: "Visa", base: 274.95, beta: 0.7, vol: 0.4, drift: -0.02 },
+  { sym: "XOM", name: "Exxon Mobil", base: 117.4, beta: 0.45, vol: 0.6, drift: -0.1 },
+  { sym: "SPY", name: "SPDR S&P 500 ETF", base: 567.21, beta: 1, vol: 0.15, drift: -0.08 },
+  { sym: "QQQ", name: "Invesco QQQ Trust", base: 481.74, beta: 1.2, vol: 0.2, drift: -0.08 },
 ]
 
-/** Lehmer walk. One shared market path carries every token, so the plot reads as one
+/** Lehmer walk. One shared market path carries every stock, so the plot reads as one
  *  market; beta scales how much of it each takes, vol is its own noise. */
 const DEFAULT_SERIES: SpotlightSeries[] = (() => {
   let m = 20260811
@@ -122,7 +124,7 @@ const DEFAULT_SERIES: SpotlightSeries[] = (() => {
     mv += (m / 2147483647 - 0.487) * 0.018
     market.push(mv)
   }
-  return TOKENS.map((t, k) => {
+  return STOCKS.map((t, k) => {
     let s = 1000 + k * 7919
     let v = 0
     const closes: number[] = []
@@ -173,7 +175,7 @@ function linePath(vals: number[], m: number, px: (j: number) => number, py: (v: 
 export function SeriesSpotlight({
   series = DEFAULT_SERIES,
   labels = DEFAULT_LABELS,
-  lit = "NEAR",
+  lit = "NVDA",
   title = "Relative performance",
   renderIcon,
   className,
@@ -220,10 +222,10 @@ export function SeriesSpotlight({
 
   const shownSym = preview ?? picked
   const k = Math.max(0, used.findIndex((s) => s.sym === shownSym))
-  const token = used[k]
+  const spot = used[k]
   const at = Math.min(cursor ?? days - 1, days - 1)
   const ret = geo.rets[k]?.[at] ?? 0
-  const close = token?.closes[start + at] ?? 0
+  const close = spot?.closes[start + at] ?? 0
   const label = (i: number) => labels[start + i] ?? `day ${start + i + 1}`
   const previewing = preview !== null && preview !== picked
 
@@ -245,7 +247,7 @@ export function SeriesSpotlight({
   }
   /* the header reads the window's last day; the pointed day is in the card */
   const restRet = geo.rets[k]?.[days - 1] ?? 0
-  const [closeWhole, closeCents] = usd(token?.closes[start + days - 1] ?? 0).split(".")
+  const [closeWhole, closeCents] = usd(spot?.closes[start + days - 1] ?? 0).split(".")
   const tagY = cursor === null ? 0 : Math.max(PAD.t + 8, Math.min(PAD.t + PLOT_H - 8, y(ret)))
   const dateTicks = [...new Set([0, Math.round((days - 1) / 2), days - 1])]
 
@@ -253,8 +255,8 @@ export function SeriesSpotlight({
     <div className={cn("w-[500px] max-w-full tabular-nums", className)}>
       {/* the header, three tiers (spec 14.1), with the window switch on its right */}
       <div className="mb-3 flex items-baseline justify-between text-[12px]">
-        <span className="truncate text-foreground/45">{token?.name ?? title}</span>
-        <span className="shrink-0 pl-3 font-medium text-foreground/90">{token?.sym}</span>
+        <span className="truncate text-foreground/45">{spot?.name ?? title}</span>
+        <span className="shrink-0 pl-3 font-medium text-foreground/90">{spot?.sym}</span>
       </div>
       <div className="flex items-end justify-between gap-4">
         {/* a new series or window swaps the figures in place (4px, 2px blur, 150ms); the pointer never does */}
@@ -294,7 +296,7 @@ export function SeriesSpotlight({
           className="block w-full cursor-crosshair touch-none overflow-visible outline-none"
           role="img"
           tabIndex={0}
-          aria-label={`${title}: ${token?.name ?? ""} ${signed(geo.rets[k]?.[days - 1] ?? 0)} over ${range}, against ${Math.max(0, used.length - 1)} other series`}
+          aria-label={`${title}: ${spot?.name ?? ""} ${signed(geo.rets[k]?.[days - 1] ?? 0)} over ${range}, against ${Math.max(0, used.length - 1)} other series`}
           onPointerMove={onMove}
           onPointerLeave={() => setCursor(null)}
           onBlur={() => setCursor(null)}
@@ -410,7 +412,7 @@ export function SeriesSpotlight({
           open={cursor !== null}
           x={`${(x(at) / W) * 100}%`}
           flip={x(at) > PAD.l + PLOT_W * 0.6}
-          heading={`${token?.sym ?? ""} ${label(at)}`}
+          heading={`${spot?.sym ?? ""} ${label(at)}`}
           rows={[
             { label: "Close", value: usd(close) },
             { label: "Return", value: signed(ret), color: ret >= 0 ? GREEN : RED },

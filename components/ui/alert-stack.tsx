@@ -58,8 +58,9 @@ const TONE: Record<AlertTone, string> = {
   neutral: "color-mix(in srgb, var(--foreground) 45%, transparent)",
 }
 
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
 const DEFAULT_ALERTS: AlertItem[] = [
-  { label: "BTC crossed $65,000", tone: "up", action: "View chart" },
+  { label: "AAPL crossed $230", tone: "up", action: "View chart" },
   { label: "Margin at 82%", tone: "warn", action: "View margin" },
   { label: "Order 84133 filled", tone: "neutral", action: "View order" },
 ]

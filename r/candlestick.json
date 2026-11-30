@@ -3,11 +3,10 @@
   "name": "candlestick",
   "type": "registry:ui",
   "title": "Candlestick Chart",
-  "description": "A candlestick chart with a volume histogram, a magnet crosshair and a live OHLC legend, for stock and crypto trading terminals.",
+  "description": "A candlestick chart with a volume histogram, a magnet crosshair and a live OHLC legend, for stock and FX trading terminals.",
   "categories": [
     "charts",
-    "trading",
-    "crypto"
+    "trading"
   ],
   "dependencies": [
     "clsx",

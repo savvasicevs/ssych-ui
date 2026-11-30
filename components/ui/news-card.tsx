@@ -25,8 +25,10 @@ import { usePointed } from "@/components/ui/use-pointed"
    while the pointer is on the title row and the dots. The dots turn it on a press, and the
    left and right arrow keys move between them. Text that is read cleared the readable step:
    the title is 12px /60 (the label tier), the time 11px /45 and the source 11px /60.
-   2026-10-02 round 2: three market headlines (an index rebalance, ETF flows, a perpetuals
-   volume record) under real sounding desk names instead of Sample Wire and a SaaS story. */
+   2026-10-02 round 2: three market headlines (an index rebalance, ETF flows, an options
+   volume record) under real sounding desk names instead of Sample Wire and a SaaS story.
+   2026-11-30: the ETF flows are equity ETFs and the volume record is options (no crypto
+   anywhere public). */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -38,8 +40,8 @@ export interface NewsItem {
 
 const DEFAULT_ITEMS: NewsItem[] = [
   { time: "12 hours ago", headline: "Quarterly index rebalance shifts sector weights across the top 20.", source: "Index Desk" },
-  { time: "18 hours ago", headline: "Spot bitcoin ETFs log $412M of net inflows, a fourth straight day.", source: "Flows Weekly" },
-  { time: "1 day ago", headline: "Perpetuals volume crosses $230B on the day, a record for the quarter.", source: "Chain Brief" },
+  { time: "18 hours ago", headline: "S&P 500 ETFs log $4.1B of net inflows, a fourth straight day.", source: "Flows Weekly" },
+  { time: "1 day ago", headline: "Options volume crosses 68M contracts on the day, a record for the quarter.", source: "Derivatives Brief" },
 ]
 
 /**

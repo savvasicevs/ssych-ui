@@ -116,10 +116,6 @@ const MARKS: Record<string, { disc: string; glyph?: string }> = {
   NVDA: { disc: "var(--coin-nvda, #76b900)" },
   TSLA: { disc: "var(--coin-tsla, #cc0000)" },
   META: { disc: "var(--coin-meta, #0467df)" },
-  BTC: { disc: "var(--coin-btc, #f7931a)" },
-  ETH: { disc: "var(--coin-eth, #627eea)" },
-  SOL: { disc: "var(--coin-sol, #9945ff)" },
-  USDC: { disc: "var(--coin-usdc, #2775ca)" },
 }
 
 /**

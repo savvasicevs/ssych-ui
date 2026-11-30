@@ -29,9 +29,12 @@ const CARD_RADIUS = "rounded-[18px]"
    sets balanced so its last word never sits alone and reads as a gap at the right. The fill
    moved to the 7% surface step, the title to 13px medium /90 and the line to 12px /60 so it
    reads; the default width is the rail's 280px.
-   2026-10-02 round 2: the defaults are a fintech callout (idle USDC earning 4.8%, with Move to
+   2026-10-02 round 2: the defaults are a fintech callout (idle cash earning 4.8%, with Move to
    yield) instead of the library's own help card. Nothing in the library shell renders this
-   component, so no rail copy depended on the old words. */
+   component, so no rail copy depended on the old words.
+   2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names
+   everywhere): the callout is idle USD cash in a brokerage account earning 4.8% in a money
+   market sweep, with the same Move to yield. */
 
 export interface InfoCardProps {
   title?: string
@@ -62,8 +65,8 @@ const ACTION = "mt-3 inline-flex items-center gap-1.5 self-start text-[12px] fon
  * is pointed at.
  */
 export function InfoCard({
-  title = "Idle USDC earns 4.8%",
-  line = "12,400 USDC sits idle in spot. In yield it accrues daily and you can withdraw any time.",
+  title = "Idle cash earns 4.8%",
+  line = "$12,400 sits idle in your brokerage account. In a money market fund it accrues daily and you can withdraw any time.",
   action = "Move to yield",
   icon = <PiggyBank className="h-4 w-4" strokeWidth={1.75} />,
   href = "#yield",

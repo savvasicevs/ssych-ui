@@ -97,7 +97,9 @@ export interface VolumeProfileProps {
   className?: string
 }
 
-/** Deterministic session (Lehmer): one high-volume node and a smaller shelf under it. */
+/** Deterministic session (Lehmer): one high-volume node and a smaller shelf under it. Meta
+ *  Platforms (META) in $1 buckets from $571 to $595, volume in shares, rounded to 100.
+ *  2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere) */
 const DEFAULT_LEVELS: VolumeLevel[] = (() => {
   let s = 3050
   const rnd = () => {
@@ -107,16 +109,16 @@ const DEFAULT_LEVELS: VolumeLevel[] = (() => {
   return Array.from({ length: 24 }, (_, i) => {
     const node = Math.exp(-((i - 14) ** 2) / 18)
     const shelf = 0.45 * Math.exp(-((i - 5) ** 2) / 8)
-    const volume = Math.round((node + shelf + 0.08 + rnd() * 0.12) * 2400)
+    const volume = Math.round((node + shelf + 0.08 + rnd() * 0.12) * 2400) * 100
     /* buyers absorb the lows and sellers lean on the highs, with some noise level to level */
     const lean = Math.max(0.22, Math.min(0.78, 0.5 + ((12 - i) / 24) * 0.3 + Math.sin(i / 2.6) * 0.07 + (rnd() - 0.5) * 0.12))
-    return { price: 2940 + i * 10, volume, buy: Math.round(volume * lean) }
+    return { price: 571 + i, volume, buy: Math.round(volume * lean) }
   })
 })()
 
 const W = 440
 const ROW = 12
-/** the right-hand axis, wide enough for a reference like "$3,090 POC" */
+/** the right-hand axis, wide enough for a reference like "$3,090 POC" (the demo reads "$585 POC") */
 const AXIS = 86
 /** air between the longest bar and the axis */
 const BAR_W = W - AXIS - 10
@@ -174,9 +176,9 @@ function valueArea(vols: number[], share: number) {
  */
 export function VolumeProfile({
   levels = DEFAULT_LEVELS,
-  step = 10,
+  step = 1,
   share = 0.7,
-  symbol = "ETH",
+  symbol = "META",
   title = "Volume profile",
   className,
 }: VolumeProfileProps) {

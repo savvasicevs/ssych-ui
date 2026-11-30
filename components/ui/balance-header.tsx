@@ -64,7 +64,7 @@ export interface BalanceHeaderProps {
 }
 
 /**
- * A wallet's headline number: a quiet label over the total with its cents stepped back,
+ * An account's headline number: a quiet label over the total with its cents stepped back,
  * the signed move beneath, and a hide control that stays out of the way until you reach
  * for it, then masks every figure to dots. Held down, the dots give the figures back for
  * as long as the press lasts.

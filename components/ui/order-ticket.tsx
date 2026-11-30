@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils"
    Sell, Limit and Market are the switch material, the side's colour a 6px dot instead of
    coloured text; the share pills are the control material; the primary is the one 48px white
    BUTTON_PRIMARY. The header's bid and ask are gone (the price field says the one that
-   matters), the button reads "Buy BTC" (the amount is in its field), and under the fields only
+   matters), the button reads "Buy AAPL" (the amount is in its field), and under the fields only
    Free and You pay stay: the fee and the distance from the ask moved into You pay's tip.
    Formulas are unchanged; "from market" and "fee" are now read in that tip.
    2026-10-02 round 2: (his notes after the side by side): the dots by Buy and Sell are gone; the
@@ -94,6 +94,8 @@ export interface OrderTicketProps {
   /** places the amount is cut to */
   sizeDp?: number
   onSubmit?: (order: Order) => void
+  /** fill the button in the side's hue, green to buy and red to sell, in place of the accent */
+  sideHue?: boolean
   className?: string
 }
 
@@ -107,21 +109,24 @@ const cut = (n: number, dp: number) => Math.floor(n * 10 ** dp + 1e-9) / 10 ** d
  * white button says what the ticket still needs or what it will do.
  */
 export function OrderTicket({
-  symbol = "BTC-USD",
-  base = "BTC",
+  /* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere).
+     Apple shares in whole units at a 0.05% broker fee */
+  symbol = "AAPL",
+  base = "AAPL",
   quote = "USD",
-  bid = 67412,
-  ask = 67413,
+  bid = 228.14,
+  ask = 228.16,
   quoteBalance = 25000,
-  baseBalance = 0.42,
+  baseBalance = 40,
   defaultSide = "buy",
   defaultType = "limit",
-  defaultPrice = "67400",
-  defaultAmount = "0.25",
-  feeRate = 0.001,
+  defaultPrice = "228.00",
+  defaultAmount = "25",
+  feeRate = 0.0005,
   priceDp = 2,
-  sizeDp = 4,
+  sizeDp = 0,
   onSubmit,
+  sideHue = false,
   className,
 }: OrderTicketProps) {
   const [side, setSide] = useState<OrderSide>(defaultSide)
@@ -248,6 +253,8 @@ export function OrderTicket({
         className="mt-4"
         state={`${state}-${side}`}
         disabled={!enabled}
+        hue={sideHue ? (side === "buy" ? GREEN : RED) : undefined}
+        onHue={sideHue && side === "sell" ? "var(--on-danger, var(--background))" : undefined}
         onClick={() => onSubmit?.({ side, type, price, amount, total, fee })}
         label={verdict}
       />

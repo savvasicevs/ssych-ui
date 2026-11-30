@@ -41,8 +41,8 @@ import { ICON_BUTTON, RAISED, SURFACE } from "@/components/ui/control-classes"
    caller's drawing through the new `renderIcon(owner, size)` prop) with the role in its
    tip. Card ids at /45.
    2026-10-02 round 2: the cards are an exchange ops and model ops board in place of the
-   library team's own tickets: list TAO-PERP, backfill March fills, reconcile treasury
-   wallets, rotate exchange API keys, rerun evals on the new checkpoint, raise BTC-PERP
+   library team's own tickets: list TSLA weekly options, backfill March fills, reconcile
+   treasury accounts, rotate exchange API keys, rerun evals on the new checkpoint, raise NVDA
    position limits, onboard a second market maker, fix gaps in book snapshots. The counts
    hold at 3, 3 and 2.
    2026-11-10: a card can be dragged by its body to any column. The arrow only ever moved a
@@ -111,13 +111,14 @@ const NAME: Record<KanbanColumn, string> = { backlog: "Backlog", progress: "In p
 /** what the arrow says it will do */
 const MOVE: Record<KanbanColumn, string> = { backlog: "Move to In progress", progress: "Move to Done", done: "Reopen" }
 
+/* 2026-11-27: demo data moved from crypto to stocks and FX (Savva: traditional finance names everywhere). */
 const DEFAULT_CARDS: KanbanCard[] = [
-  { id: "OPS-41", title: "List TAO-PERP", tag: "Listings", owner: "Listings lead", col: "backlog" },
+  { id: "OPS-41", title: "List TSLA weekly options", tag: "Listings", owner: "Listings lead", col: "backlog" },
   { id: "OPS-42", title: "Backfill March fills", tag: "Data", owner: "Data engineer", col: "backlog" },
-  { id: "OPS-43", title: "Reconcile treasury wallets", tag: "Treasury", owner: "Treasury analyst", col: "backlog" },
+  { id: "OPS-43", title: "Reconcile treasury accounts", tag: "Treasury", owner: "Treasury analyst", col: "backlog" },
   { id: "OPS-44", title: "Rotate exchange API keys", tag: "Security", owner: "Security engineer", col: "progress" },
   { id: "OPS-45", title: "Rerun evals on the new checkpoint", tag: "Models", owner: "ML engineer", col: "progress" },
-  { id: "OPS-46", title: "Raise BTC-PERP position limits", tag: "Risk", owner: "Risk manager", col: "progress" },
+  { id: "OPS-46", title: "Raise NVDA position limits", tag: "Risk", owner: "Risk manager", col: "progress" },
   { id: "OPS-47", title: "Onboard a second market maker", tag: "Listings", owner: "Listings lead", col: "done" },
   { id: "OPS-48", title: "Fix gaps in book snapshots", tag: "Data", owner: "Data engineer", col: "done" },
 ]

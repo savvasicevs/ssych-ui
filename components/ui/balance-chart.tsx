@@ -67,7 +67,7 @@ function smoothPath(pts: { x: number; y: number }[]) {
 }
 
 /**
- * The wallet-value area chart. Trend picks the line colour, the fill fades to
+ * The account-value area chart. Trend picks the line colour, the fill fades to
  * nothing, and the high and low float at their true points instead of a y axis.
  * Hovering drops a plain rule and a value card beside the marker (when, the
  * balance, and the move from then to now under a hairline), and greys

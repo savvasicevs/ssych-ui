@@ -3,7 +3,7 @@
   "name": "total-balance",
   "type": "registry:ui",
   "title": "Total Balance",
-  "description": "A total balance chart for crypto and banking accounts with windows from 24h to All, reading balance, change and drawdown at any point.",
+  "description": "A total balance chart for brokerage and banking accounts with windows from 24h to All, reading balance, change and drawdown at any point.",
   "categories": [
     "charts"
   ],
