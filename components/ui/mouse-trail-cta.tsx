@@ -68,11 +68,23 @@ export function MouseTrailCta({
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const resize = () => {
       const r = root.getBoundingClientRect()
-      canvas.width = Math.max(1, Math.round(r.width * dpr))
-      canvas.height = Math.max(1, Math.round(r.height * dpr))
+      const w = Math.max(1, Math.round(r.width * dpr))
+      const h = Math.max(1, Math.round(r.height * dpr))
+      if (canvas.width !== w) canvas.width = w
+      if (canvas.height !== h) canvas.height = h
     }
     resize()
-    const ro = new ResizeObserver(resize)
+    /* 2026-11-14: visitors' sessions logged a burst of "ResizeObserver loop completed with
+       undelivered notifications" here, because the canvas was resized inside the observer
+       callback itself. The resize now waits for the next frame, outside the observer's pass. */
+    let resizeRaf = 0
+    const ro = new ResizeObserver(() => {
+      if (resizeRaf) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0
+        resize()
+      })
+    })
     ro.observe(root)
 
     const pillCenter = () => {
@@ -187,6 +199,7 @@ export function MouseTrailCta({
       root.removeEventListener("pointermove", onMove)
       io.disconnect()
       ro.disconnect()
+      if (resizeRaf) cancelAnimationFrame(resizeRaf)
       if (raf) cancelAnimationFrame(raf)
     }
   }, [reduced])
