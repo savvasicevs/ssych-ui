@@ -19,8 +19,8 @@ import { cn } from "@/lib/utils"
    spins it and it settles on the front; Enter or Space from the keyboard. Touch leaves
    vertical scrolling to the page.
 
-   Ink follows the theme: white on a dark page, near black on a light one, read from the
-   `.dark` class when the badge draws.
+   Ink follows the theme: white on a dark page, near black on a light one, read when the badge
+   draws from the `.dark` or `.light` class, or from the text colour where <html> has neither.
 
    Fallback: where WebGPU is missing, fails to start or loses its device, the mark is one flat
    face filled with a pattern of characters, with the same tilt and flip. The root's
@@ -1321,6 +1321,27 @@ async function createRenderer(gpu: Gpu, canvas: HTMLCanvasElement, d: string, vi
   const asciiUniforms = new Float32Array(8) // the Ascii struct: four f32 and a vec4f
   const asciiBuffer = device.createBuffer({ size: asciiUniforms.byteLength, usage: BUFFER.UNIFORM | BUFFER.COPY_DST })
 
+  /* `.dark` or `.light` on <html> say it outright. An app with neither (stock shadcn has no class in light,
+     a dark-only site may have none at all) is read off the text colour: pale text means a dark page. */
+  let textColor = ""
+  let paleText = false
+  const onDark = () => {
+    const on = document.documentElement.classList
+    if (on.contains("dark") || on.contains("light")) return on.contains("dark")
+    const color = getComputedStyle(canvas).color
+    if (color !== textColor) {
+      textColor = color
+      const probe = document.createElement("canvas").getContext("2d")
+      if (probe) {
+        probe.fillStyle = color
+        probe.fillRect(0, 0, 1, 1)
+        const [r, gr, b] = probe.getImageData(0, 0, 1, 1).data
+        paleText = 0.2126 * r + 0.7152 * gr + 0.0722 * b > 140
+      }
+    }
+    return paleText
+  }
+
   const swayLength = Math.hypot(0.22, 1)
   uniforms.set(mul(perspective(2 * Math.atan(CANVAS_PAD / 2 / CAMERA), 1, 0.1, 20), translation(0, 0, -CAMERA)), 0)
   uniforms.set([0, 0, CAMERA, 1], 32)
@@ -1370,7 +1391,7 @@ async function createRenderer(gpu: Gpu, canvas: HTMLCanvasElement, d: string, vi
       uniforms.set([Math.cos(m.light * RAD), Math.sin(m.light * RAD), aspect, 0], 40)
       device.queue.writeBuffer(sceneBuffer, 0, uniforms)
       // the cell in scene pixels, and the ink for this theme
-      const dark = document.documentElement.classList.contains("dark") || !document.documentElement.classList.contains("light")
+      const dark = onDark()
       asciiUniforms.set([Math.max(3, Math.round(cellPx * dpr)), glyphs, side, 1.25, ...(dark ? [0.92, 0.93, 0.95, 1] : [0.08, 0.08, 0.1, 1])])
       device.queue.writeBuffer(asciiBuffer, 0, asciiUniforms)
       const encoder = device.createCommandEncoder()

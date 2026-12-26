@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { ChevronDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Holdings Table, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -27,6 +28,10 @@ import { cn } from "@/lib/utils"
    the sorted one /90 with a chevron, weight (largest first) by default. The company name
    sits under the symbol at 11px /60 since it is read, row figures are 12px /90, hairlines
    are 4%, and the width is 560, the same as Positions Table, its family.
+   2026-12-26: in a box under 480px (a phone, a side column) five columns no longer fit, so
+   the row folds to three of two lines: the holding, its value over its weight, its return
+   over its price. Nothing is dropped but the comb; the value's head carries the weight's
+   order, and a long column label takes a second line.
    Formulas:
    · the comb      round(weight ÷ maxWeight × 24) of its 24 ticks are lit
    · the label     Σ weight of the rows, read out in the table's name
@@ -57,6 +62,9 @@ const DEFAULT_HOLDINGS: Holding[] = [
 
 const COMB_TICKS = 24
 const COLS = "grid-cols-[1.45fr_0.9fr_0.85fr_0.75fr_1.35fr]"
+/** under this the comb's column runs into its neighbours, so the row folds */
+const FOLD_W = 480
+const FOLD_COLS = "grid-cols-[minmax(124px,2fr)_minmax(68px,1fr)_minmax(66px,1fr)]"
 
 type SortKey = "symbol" | "value" | "price" | "ytd" | "weight"
 const SUFFIX: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 }
@@ -111,6 +119,9 @@ export function HoldingsTable({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const [root, W] = useWidth<HTMLDivElement>(560)
+  const fold = W < FOLD_W
+  const cols = fold ? FOLD_COLS : COLS
   const [hot, setHot] = useState<string | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "weight", dir: -1 })
   /* the weight of everything listed, summed from the rows */
@@ -120,16 +131,18 @@ export function HoldingsTable({
   )
 
   const head = (key: SortKey, label: string, first = false) => {
-    const on = sort.key === key
+    /* folded, the weight has no head of its own: the value's stands for both */
+    const on = sort.key === key || (fold && key === "value" && sort.key === "weight")
     return (
       <span key={key} role="columnheader" aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className="flex">
         <button
           type="button"
-          onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : -1 }))}
+          onClick={() => setSort((s) => ({ key, dir: on ? (s.dir === 1 ? -1 : 1) : -1 }))}
           aria-label={`Sort by ${label.toLowerCase()}`}
           className={cn(
             "flex w-full items-center gap-0.5 whitespace-nowrap rounded-[6px] text-[10.5px] outline-none transition-colors duration-200",
             !first && "justify-end",
+            !first && fold && label.length > 12 && "whitespace-normal text-right leading-tight",
             on ? "text-foreground/90" : "text-foreground/45 hover:text-foreground/90 focus-visible:text-foreground/90",
           )}
         >
@@ -140,7 +153,7 @@ export function HoldingsTable({
               size={10}
               strokeWidth={1.8}
               aria-hidden
-              className={cn("transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sort.dir === 1 && "rotate-180")}
+              className={cn("shrink-0 transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sort.dir === 1 && "rotate-180")}
             />
           )}
         </button>
@@ -148,14 +161,22 @@ export function HoldingsTable({
     )
   }
 
+  /** folded, the second figure of a cell under the first; its label goes to a screen reader */
+  const under = (label: string, figure: string) => (
+    <span className="mt-0.5 block text-[10.5px] font-normal text-foreground/60">
+      <span className="sr-only">{label} </span>
+      {figure}
+    </span>
+  )
+
   return (
-    <div className={cn("w-full max-w-[560px] tabular-nums", className)} role="table" aria-label={`${title}, ${holdings.length} holdings, ${total.toFixed(2)}% in all`}>
-      <div role="row" className={cn("grid gap-2 px-3 pb-2", COLS)}>
+    <div ref={root} className={cn("w-full max-w-[560px] tabular-nums", className)} role="table" aria-label={`${title}, ${holdings.length} holdings, ${total.toFixed(2)}% in all`}>
+      <div role="row" className={cn("grid gap-2 px-3 pb-2", cols, fold && "items-end")}>
         {head("symbol", "Holding", true)}
         {head("value", valueLabel)}
-        {head("price", priceLabel)}
+        {!fold && head("price", priceLabel)}
         {head("ytd", returnLabel)}
-        {head("weight", weightLabel)}
+        {!fold && head("weight", weightLabel)}
       </div>
 
       <div role="rowgroup" onPointerLeave={() => setHot(null)}>
@@ -179,12 +200,12 @@ export function HoldingsTable({
               style={{ opacity: dim ? 0.45 : 1 }}
             >
               <motion.div
-                className={cn("grid items-center gap-2 px-3 py-2.5", COLS)}
+                className={cn("grid items-center gap-2 px-3 py-2.5", cols)}
                 initial={reduced ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={reduced ? { duration: 0 } : { duration: 0.35, ease: EASE, delay: Math.min(i, 7) * 0.035 }}
               >
-                <span role="cell" className="flex min-w-0 items-center gap-2.5">
+                <span role="cell" className={cn("flex min-w-0 items-center", fold ? "gap-2" : "gap-2.5")}>
                   {renderIcon ? (
                     <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center">
                       {renderIcon(h.symbol, 24)}
@@ -201,29 +222,35 @@ export function HoldingsTable({
                 </span>
                 <span role="cell" className="text-right text-[12px] text-foreground/90">
                   {h.marketValue}
+                  {fold && under(weightLabel, `${h.weight.toFixed(2)}%`)}
                 </span>
-                <span role="cell" className="text-right text-[12px] text-foreground/90">
-                  {h.price}
-                </span>
+                {!fold && (
+                  <span role="cell" className="text-right text-[12px] text-foreground/90">
+                    {h.price}
+                  </span>
+                )}
                 <span role="cell" className="text-right text-[12px] font-medium" style={{ color: h.ytd >= 0 ? GREEN : RED }}>
                   {signed(h.ytd)}
+                  {fold && under(priceLabel, h.price)}
                 </span>
-                <span role="cell" className="flex items-center justify-end gap-2.5">
-                  <span className="text-[12px] text-foreground/90">{h.weight.toFixed(2)}%</span>
-                  <span aria-hidden className="flex h-3 items-center gap-[2px]">
-                    {Array.from({ length: COMB_TICKS }, (_, t) => (
-                      <span
-                        key={t}
-                        className="w-px rounded-[0.5px]"
-                        style={{
-                          height: t < cursor ? 9 : 5,
-                          background: t < cursor ? (on ? ACCENT : ink(55)) : ink(12),
-                          transition: "background 150ms",
-                        }}
-                      />
-                    ))}
+                {!fold && (
+                  <span role="cell" className="flex items-center justify-end gap-2.5">
+                    <span className="text-[12px] text-foreground/90">{h.weight.toFixed(2)}%</span>
+                    <span aria-hidden className="flex h-3 items-center gap-[2px]">
+                      {Array.from({ length: COMB_TICKS }, (_, t) => (
+                        <span
+                          key={t}
+                          className="w-px rounded-[0.5px]"
+                          style={{
+                            height: t < cursor ? 9 : 5,
+                            background: t < cursor ? (on ? ACCENT : ink(55)) : ink(12),
+                            transition: "background 150ms",
+                          }}
+                        />
+                      ))}
+                    </span>
                   </span>
-                </span>
+                )}
               </motion.div>
             </motion.div>
           )

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Project Index, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -35,7 +36,11 @@ import { cn } from "@/lib/utils"
    2026-10-02 round 2: a light look, the dark one unchanged. In light the floating cover is white
    with a quiet 1px outline at 8% ink and a soft drop shadow (it had no edge on a white page),
    and the sample covers' corner light is drawn in a softer ink (--pi-ink, 30% ink into the
-   background) so it reads as a faint grey tint instead of a dark smudge. */
+   background) so it reads as a faint grey tint instead of a dark smudge.
+   2026-12-26: under 440px (a phone) a row takes two lines, the title and its return over the
+   ticker, the tag and the year; it ran past the right edge before. There the cover is a step
+   smaller and sits under the pointed row, or over it where the list ends first, so the row it
+   belongs to stays in view. At any width it stays inside the list. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const LAYOUT_SPRING = { type: "spring", stiffness: 400, damping: 32 } as const
@@ -109,6 +114,9 @@ function coverLine(series: number[], w: number, h: number) {
 
 const COVER_W = 220
 const MAX_W = 560
+/** under this a title, its tag and its figures no longer fit on one line */
+const STACK_W = 440
+const SMALL_COVER_W = 176
 
 /**
  * Project index: bare rows of title, tag and year. The cover only exists while a row is
@@ -125,9 +133,19 @@ export function ProjectIndex({
   className?: string
 }) {
   const reduced = useReducedMotion()
-  const wrap = useRef<HTMLDivElement>(null)
+  const [wrap, W] = useWidth<HTMLDivElement>(MAX_W)
+  const stacked = W < STACK_W
+  const coverW = stacked ? SMALL_COVER_W : COVER_W
   const [hover, setHover] = useState<number | null>(null)
   const [pos, setPos] = useState({ x: 0, y: 0 })
+  /** where a stacked row's cover goes: under the row, or over it when the list ends first */
+  const [restY, setRestY] = useState(0)
+  const rest = (el: HTMLElement) => {
+    const h = (coverW * 3) / 4
+    const under = el.offsetTop + el.offsetHeight + 6
+    const over = el.offsetTop - h - 6
+    setRestY(under + h > (wrap.current?.offsetHeight ?? 0) && over >= 0 ? over : under)
+  }
   /* the cover appears where the pointer is and only fades in; it glides only between rows,
      so it never sweeps in from wherever it was last hidden */
   const coverShown = useRef(false)
@@ -163,6 +181,19 @@ export function ProjectIndex({
     >
       {items.map((r, i) => {
         const ret = returnOf(r)
+        const title = <span className={cn("text-[19px] font-semibold text-foreground/90", stacked ? "min-w-0" : "shrink-0")}>{r.title}</span>
+        const about = (
+          <>
+            {r.ticker && <span className="shrink-0 text-[11px] font-medium text-foreground/45">{r.ticker}</span>}
+            <span className="min-w-0 flex-1 truncate text-[12px] text-foreground/60">{r.tag}</span>
+            <span className="text-[11px] tabular-nums text-foreground/45">{r.year}</span>
+          </>
+        )
+        const change = ret !== undefined && (
+          <span className="w-[60px] shrink-0 text-right text-[12px] font-medium tabular-nums" style={{ color: ink(ret >= 0 ? GREEN : RED) }}>
+            {signedPct(ret)}
+          </span>
+        )
         return (
         <motion.a
           key={r.title}
@@ -179,25 +210,36 @@ export function ProjectIndex({
           href={r.href ?? "#"}
           aria-label={[r.title, r.ticker, r.tag, r.year, ret !== undefined ? `${signedPct(ret)} since` : null].filter(Boolean).join(", ")}
           onClick={r.href ? undefined : (e) => e.preventDefault()}
-          onPointerEnter={() => setHover(i)}
+          onPointerEnter={(e) => {
+            setHover(i)
+            rest(e.currentTarget)
+          }}
           onFocus={(e) => {
             const el = e.currentTarget
             setHover(i)
-            setPos({ x: MAX_W, y: el.offsetTop + el.offsetHeight / 2 })
+            setPos({ x: W, y: el.offsetTop + el.offsetHeight / 2 })
+            rest(el)
           }}
           onBlur={() => setHover(null)}
           className={cn(
-            "group flex items-baseline gap-4 border-t border-foreground/[0.05] py-4 outline-none last:border-b",
+            "group border-t border-foreground/[0.05] outline-none last:border-b",
+            stacked ? "grid grid-cols-[minmax(0,1fr)_12px] gap-x-4 gap-y-0.5 py-3" : "flex items-baseline gap-4 py-4",
           )}
         >
-          <span className="shrink-0 text-[19px] font-semibold text-foreground/90">{r.title}</span>
-          {r.ticker && <span className="shrink-0 text-[11px] font-medium text-foreground/45">{r.ticker}</span>}
-          <span className="min-w-0 flex-1 truncate text-[12px] text-foreground/60">{r.tag}</span>
-          <span className="text-[11px] tabular-nums text-foreground/45">{r.year}</span>
-          {ret !== undefined && (
-            <span className="w-[60px] shrink-0 text-right text-[12px] font-medium tabular-nums" style={{ color: ink(ret >= 0 ? GREEN : RED) }}>
-              {signedPct(ret)}
-            </span>
+          {stacked ? (
+            <>
+              <span className="flex items-baseline justify-between gap-4">
+                {title}
+                {change}
+              </span>
+              <span className="row-start-2 flex items-baseline gap-2">{about}</span>
+            </>
+          ) : (
+            <>
+              {title}
+              {about}
+              {change}
+            </>
           )}
           <svg
             aria-hidden
@@ -205,7 +247,10 @@ export function ProjectIndex({
             height="12"
             viewBox="0 0 12 12"
             fill="none"
-            className="shrink-0 self-center text-foreground/35 transition-[transform,translate,scale,rotate,color] duration-200 group-hover:translate-x-1 group-hover:text-foreground/90 group-focus-visible:translate-x-1 group-focus-visible:text-foreground/90 motion-reduce:transition-none"
+            className={cn(
+              "shrink-0 self-center text-foreground/35 transition-[transform,translate,scale,rotate,color] duration-200 group-hover:translate-x-1 group-hover:text-foreground/90 group-focus-visible:translate-x-1 group-focus-visible:text-foreground/90 motion-reduce:transition-none",
+              stacked && "col-start-2 row-span-2 row-start-1",
+            )}
             style={{ transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" }}
           >
             <path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -218,11 +263,11 @@ export function ProjectIndex({
       <motion.div
         aria-hidden
         className="pointer-events-none absolute left-0 top-0 z-10 aspect-[4/3] overflow-hidden rounded-[12px] bg-background shadow-[0_0_0_1px_color-mix(in_srgb,var(--foreground)_8%,transparent),0_12px_28px_-12px_rgba(0,0,0,0.18)] dark:bg-[color-mix(in_srgb,var(--foreground)_9%,var(--background))] dark:shadow-none"
-        style={{ width: COVER_W }}
+        style={{ width: coverW }}
         initial={false}
         animate={{
-          x: Math.min(pos.x + 24, MAX_W - COVER_W - 4),
-          y: pos.y - 70,
+          x: Math.max(0, Math.min(pos.x + 24, W - coverW - 4)),
+          y: stacked ? restY : pos.y - 70,
           opacity: hover !== null ? 1 : 0,
           scale: hover !== null ? 1 : 0.96,
         }}

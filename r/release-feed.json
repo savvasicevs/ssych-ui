@@ -15,36 +15,36 @@
   "cssVars": {
     "light": {
       "background": "#ffffff",
-      "foreground": "#0b0e15",
+      "foreground": "#0e0e0e",
       "card": "#ffffff",
-      "card-foreground": "#0b0e15",
-      "muted-foreground": "#5a636b",
-      "border": "rgba(0,0,0,0.08)",
-      "surface": "#f8fafc",
-      "surface-soft": "#fcfdfe",
+      "card-foreground": "#0e0e0e",
+      "muted-foreground": "#616161",
+      "border": "rgba(0, 0, 0, 0.08)",
+      "surface": "#fafafa",
+      "surface-soft": "#fdfdfd",
       "panel": "#ffffff",
       "card-raised": "#ffffff",
-      "card-shadow": "rgba(0, 0, 0, 0.22)",
+      "card-shadow": "rgba(0, 0, 0, 0.1)",
       "chart-1": "#e26f04",
-      "chart-2": "#2f9e70",
-      "chart-3": "#a85f3b",
-      "chart-4": "#9a9d00",
-      "chart-5": "#9c5ba6",
-      "chart-up": "#1a9e6a",
-      "chart-down": "#d0433f",
-      "chart-amber": "#b8862f"
+      "chart-2": "#0ea472",
+      "chart-3": "#c4561f",
+      "chart-4": "#a3a800",
+      "chart-5": "#7132f5",
+      "chart-up": "#0e9f61",
+      "chart-down": "#e0245e",
+      "chart-amber": "#d48a06"
     },
     "dark": {
       "background": "#000000",
       "foreground": "#ffffff",
-      "card": "#080b12",
+      "card": "#0b0b0b",
       "card-foreground": "#ffffff",
-      "muted-foreground": "#868f97",
-      "border": "rgba(255,255,255,0.05)",
-      "surface": "#0a0e16",
-      "surface-soft": "#070a12",
-      "panel": "#0e121b",
-      "card-raised": "#10141e",
+      "muted-foreground": "#8b8b8b",
+      "border": "rgba(255, 255, 255, 0.05)",
+      "surface": "#0e0e0e",
+      "surface-soft": "#0a0a0a",
+      "panel": "#121212",
+      "card-raised": "#141414",
       "card-shadow": "rgba(0, 0, 0, 0.8)",
       "chart-1": "#fe821e",
       "chart-2": "#4dbe95",
@@ -54,6 +54,36 @@
       "chart-up": "#34c28a",
       "chart-down": "#e06a6a",
       "chart-amber": "#e8b45a"
+    }
+  },
+  "css": {
+    ":root": {
+      "--light-outline": "#e7e6e9"
+    },
+    ".dark": {
+      "--light-outline": "initial"
+    },
+    ":where(html):not(.dark) .raised, :root:not(.dark) .raised": {
+      "--control-fill": "color-mix(in srgb, var(--foreground) 4.5%, #ffffff)",
+      "--control-fill-hover": "color-mix(in srgb, var(--foreground) 8%, #ffffff)",
+      "--control-shadow": "none",
+      "--field-fill": "color-mix(in srgb, var(--foreground) 4%, #ffffff)",
+      "--field-fill-hover": "color-mix(in srgb, var(--foreground) 6%, #ffffff)",
+      "--field-shadow": "inset 0 0 0 1px var(--light-outline)"
+    },
+    ".raised.bg-background": {
+      "border": "1px solid transparent"
+    },
+    ":where(html):not(.dark) .raised.bg-background, :root:not(.dark) .raised.bg-background": {
+      "border-color": "var(--light-outline)"
+    },
+    ".dark .raised": {
+      "--control-fill": "color-mix(in oklab, var(--foreground) 8%, transparent)",
+      "--control-fill-hover": "color-mix(in oklab, var(--foreground) 12%, transparent)",
+      "--control-shadow": "inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 6%, transparent)",
+      "--field-fill": "color-mix(in oklab, var(--foreground) 3%, transparent)",
+      "--field-fill-hover": "color-mix(in oklab, var(--foreground) 5%, transparent)",
+      "--field-shadow": "inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 4%, transparent)"
     }
   },
   "meta": {

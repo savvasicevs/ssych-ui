@@ -1,13 +1,14 @@
 // provenance: original
 "use client"
 
-import { useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import { AxisTag, ChartCard } from "@/components/ui/chart-overlay"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { ChartMenu } from "@/components/ui/performance-chart-menu"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Performance Chart, written new through ssych-component (2026-09-29).
    What it is for: your return against a benchmark over the same window. Both start at
@@ -56,7 +57,10 @@ import { ChartMenu } from "@/components/ui/performance-chart-menu"
    figures fade to their new values; reduced motion shows each state at once.
    2026-10-02 round 2: the two benchmarks are named S&P 500 and Nasdaq 100 in place of the
    invented Meridian 500 and Vector 100, so an equity buyer reads them at once. Their walks
-   (seed, drift, volatility) are unchanged, so every figure and crossing stays as it was. */
+   (seed, drift, volatility) are unchanged, so every figure and crossing stays as it was.
+   2026-12-26: in a box narrower than its 500px the plot is drawn again at the width it gets
+   (use-width.ts) where it used to shrink as a picture, so the axis keeps its 9px; under
+   400px the window switch goes below the headline, clear of the benchmark's name. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const GREEN = "var(--chart-up)"
@@ -124,7 +128,10 @@ function walk({ seed, drift, vol }: PerformanceWalk, n = SESSIONS): number[] {
   return out
 }
 
-const W = 500
+/** the width it is made for; a narrower box draws it again to fit */
+const FULL_W = 500
+/** under this the legend and the window switch take a line each */
+const STACK_W = 400
 const H = 200
 const PAD = { t: 10, r: 48, b: 8, l: 2 }
 /** what a window measures over, in words; an unknown key reads as itself */
@@ -161,10 +168,18 @@ export function PerformanceChart({
 }: PerformanceChartProps) {
   const reduced = useReducedMotion()
   const uid = useId().replace(/:/g, "")
+  const [rootRef, W] = useWidth<HTMLDivElement>(FULL_W)
+  const stacked = W < STACK_W
   const boxRef = useRef<HTMLDivElement>(null)
   /* the sweep waits until the plot is a third in view, then plays once */
   const play = useInView(boxRef, { once: true, amount: 0.3 }) || !!reduced
-  const tween = reduced ? { duration: 0 } : { duration: 0.4, ease: EASE }
+  /* a new width is not a new window: the lines land on it at once */
+  const lastW = useRef(W)
+  const resized = lastW.current !== W
+  useEffect(() => {
+    lastW.current = W
+  }, [W])
+  const tween = reduced || resized ? { duration: 0 } : { duration: 0.4, ease: EASE }
   const [bench, setBench] = useState(defaultBenchmark)
   const [tf, setTf] = useState(defaultTimeframe)
   const [hi, setHi] = useState<number | null>(null)
@@ -213,6 +228,10 @@ export function PerformanceChart({
   const tagY = hi === null ? 0 : Math.max(PAD.t + 8, Math.min(H - PAD.b - 8, y(you[hi])))
   const [retWhole, retDec] = signed(you[last]).split(".")
   const ago = last - at
+  /* the card beside the pointer: past 60% it sits on the left, and it never leaves the box */
+  const cardW = stacked ? 140 : 168
+  const flip = hi !== null && x(hi) > (W - PAD.r) * 0.6
+  const cardAt = hi === null ? split : flip ? Math.max(split, cardW + 12) : Math.min(split, W - cardW - 12)
 
   const onMove = (e: React.PointerEvent) => {
     const r = boxRef.current?.getBoundingClientRect()
@@ -233,8 +252,21 @@ export function PerformanceChart({
     </>
   )
 
+  const windowSwitch = (
+    <SegmentedControl
+      options={timeframes.map((t) => t.key)}
+      value={frame.key}
+      onChange={(k) => {
+        setTf(Math.max(0, timeframes.findIndex((t) => t.key === k)))
+        setHi(null)
+      }}
+      label="Window"
+      className={cn("shrink-0", stacked && "mt-3")}
+    />
+  )
+
   return (
-    <div className={cn("w-[500px] max-w-full tabular-nums [--ink-l:0.5] dark:[--ink-l:1]", className)}>
+    <div ref={rootRef} className={cn("w-[500px] max-w-full tabular-nums [--ink-l:0.5] dark:[--ink-l:1]", className)}>
       {/* the label row: the legend (no values, the headline holds yours) and the window switch */}
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3 text-[11px]">
@@ -264,16 +296,7 @@ export function PerformanceChart({
             </ChartMenu>
           </span>
         </div>
-        <SegmentedControl
-          options={timeframes.map((t) => t.key)}
-          value={frame.key}
-          onChange={(k) => {
-            setTf(Math.max(0, timeframes.findIndex((t) => t.key === k)))
-            setHi(null)
-          }}
-          label="Window"
-          className="shrink-0"
-        />
+        {!stacked && windowSwitch}
       </div>
 
       {/* a new benchmark or window swaps the figures in place (4px, 2px blur, 150ms); the pointer never does */}
@@ -295,6 +318,7 @@ export function PerformanceChart({
           <span className="font-normal text-foreground/45">{WINDOW_WORDS[frame.key] ?? frame.key}</span>
         </p>
       </motion.div>
+      {stacked && windowSwitch}
 
       <div className="relative mt-4">
         <div
@@ -413,15 +437,15 @@ export function PerformanceChart({
         {/* the pointed session, read beside the cursor (chart-overlay.tsx); it flips left past 60% */}
         <ChartCard
           open={hi !== null}
-          x={`${(split / W) * 100}%`}
-          flip={hi !== null && x(hi) > (W - PAD.r) * 0.6}
+          x={`${(cardAt / W) * 100}%`}
+          flip={flip}
           heading={ago === 0 ? "Last session" : ago === 1 ? "1 session ago" : `${ago} sessions ago`}
           rows={[
             { label: "You", value: `${signed(you[at])}%` },
             { label: b.label, value: `${signed(series[at])}%` },
             { label: "Gap", value: `${signed(gap)} pts`, color: ink(tone) },
           ]}
-          width={168}
+          width={cardW}
         />
       </div>
 

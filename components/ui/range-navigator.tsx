@@ -6,6 +6,7 @@ import { motion, useInView, useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import { AxisTag } from "@/components/ui/chart-overlay"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Range Navigator, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -42,7 +43,9 @@ import { AxisTag } from "@/components/ui/chart-overlay"
    ink edge at 14% (28% under the pointer or held), a 12px corner (14 = 12 + the 2px gap)
    so it stands off the lane. Its grips sit inside it, 6px in from each
    edge, as 2 by 12 bars, and the cursor turns to a closed hand while it is held. The lines
-   have round caps. Focus on the map is an inset 1px ink ring on the lane's own edge. */
+   have round caps. Focus on the map is an inset 1px ink ring on the lane's own edge.
+   2026-12-26: in a box narrower than its 560px both charts are drawn again at the width
+   they get (use-width.ts), at once, so nothing is cut and the axis keeps its 9px. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const GREEN = "var(--chart-up)"
@@ -57,11 +60,11 @@ const WIN_R = 12
 const WIN_GAP = 2
 const INK = "color-mix(in srgb, var(--foreground) 90%, transparent)"
 
-const W = 560 // component width: both charts share one coordinate space
+/** the width it is made for; a narrower box draws it again to fit */
+const FULL_W = 560
 const MAIN_H = 168
 const NAV_H = 46
 const PAD = { l: 8, r: 54, t: 12, b: 8 }
-const PLOT_W = W - PAD.l - PAD.r
 /** Fractions down the plot where the price axis puts a tick. */
 const AXIS_TICKS = [0, 0.25, 0.5, 0.75, 1]
 const DAY_MS = 86_400_000
@@ -150,16 +153,20 @@ export function RangeNavigator({
   const navRef = useRef<SVGSVGElement>(null)
   const mainRef = useRef<SVGSVGElement>(null)
   const drag = useRef<{ mode: "move" | "left" | "right"; startIdx: number; s: number; e: number } | null>(null)
+  /* both charts share one coordinate space, as wide as the box they are given */
+  const [rootRef, W] = useWidth<HTMLDivElement>(FULL_W)
+  const PLOT_W = W - PAD.l - PAD.r
   /* the entrance plays once, when a third of the chart is in view; reduced motion lands at once */
-  const rootRef = useRef<HTMLDivElement>(null)
   const seen = useInView(rootRef, { once: true, amount: 0.3 })
   const play = !!reduced || seen
-  /* a new series glides; a moved window follows the hand at once */
+  /* a new series glides; a moved window follows the hand at once, a new width lands at once */
   const lastWin = useRef(win)
-  const windowMoved = lastWin.current !== win
+  const lastW = useRef(W)
+  const windowMoved = lastWin.current !== win || lastW.current !== W
   useEffect(() => {
     lastWin.current = win
-  }, [win])
+    lastW.current = W
+  }, [win, W])
   const morph = reduced || windowMoved ? { duration: 0 } : { duration: 0.35, ease: EASE }
 
   /** Currency with a true minus (U+2212). */
@@ -270,7 +277,7 @@ export function RangeNavigator({
     // Tight windows span a couple of dollars: keep the cents so ticks stay distinct.
     const axisPrecision = max - min >= 6 ? 0 : 2
     return { line, area, min, max, slice, n, x, y, axisPrecision }
-  }, [win, series])
+  }, [win, series, PLOT_W])
 
   // The rule on the detail chart: pointer x snaps to the nearest real point.
   const onMainMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -292,7 +299,7 @@ export function RangeNavigator({
     const ny = (v: number) => 4 + (1 - (v - lo) / (hi - lo || 1)) * (NAV_H - 8)
     const line = series.map((v, i) => `${i === 0 ? "M" : "L"}${nx(i).toFixed(1)},${ny(v).toFixed(1)}`).join(" ")
     return { line, nx }
-  }, [series, len])
+  }, [series, len, PLOT_W])
 
   const wx0 = nav.nx(win.start)
   const wx1 = nav.nx(win.end)
@@ -316,7 +323,7 @@ export function RangeNavigator({
   const span = `${fmtDay(win.start, crossesYear)} to ${fmtDay(win.end, crossesYear)}`
 
   return (
-    <div ref={rootRef} className={cn("w-[560px] tabular-nums", className)}>
+    <div ref={rootRef} className={cn("w-[560px] max-w-full tabular-nums", className)}>
       {/* the header, three tiers (spec 14.1): name and symbol, the price, the move and its window */}
       <div className="mb-3 flex items-baseline justify-between text-[12px]">
         <span className="truncate text-foreground/45">{title}</span>

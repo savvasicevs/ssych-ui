@@ -8,6 +8,7 @@ import { ChevronDown, ChevronUp } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BUTTON } from "@/components/ui/control-classes"
 import { RowAction, rowExit, rowWash, useRowExit } from "@/components/ui/row-action"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Positions Table, written new through ssych-component (2026-09-29).
    What it is for: every open position in one read: what it is, how big, where it was
@@ -41,7 +42,10 @@ import { RowAction, rowExit, rowWash, useRowExit } from "@/components/ui/row-act
    preview draws the real company marks, as Holdings Table does); the entry
    price is /60 since a trader reads it, value and distance read 10.5px /60, hairlines are
    4%, and an optional Reset (the `resettable` prop, on in the preview) brings the closed
-   rows back from the empty state so the close can be replayed. The row Close stays. */
+   rows back from the empty state so the close can be replayed. The row Close stays.
+   2026-12-26: a narrow box lets go of the least needed columns so the rest keep their
+   room: entry over mark under 454px, the liquidation price under 384px (a phone). The
+   market, its size, its P&L and Close are always there. */
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const SMOOTH = [0.22, 1, 0.36, 1] as const
@@ -85,7 +89,14 @@ const DEFAULT_POSITIONS: Position[] = [
 
 type SortKey = "symbol" | "value" | "away" | "pnl"
 /* the last column is the Close button's (row-action.tsx), so it never sits over a figure */
-const COLS = "grid-cols-[1fr_1fr_1fr_1fr_1.15fr_56px]"
+const COLS = {
+  all: "grid-cols-[minmax(76px,1fr)_minmax(38px,1fr)_minmax(62px,1fr)_minmax(68px,1fr)_minmax(90px,1.15fr)_56px]",
+  noEntry: "grid-cols-[minmax(76px,1fr)_minmax(38px,0.8fr)_minmax(68px,1fr)_minmax(90px,1.15fr)_56px]",
+  core: "grid-cols-[minmax(74px,1fr)_minmax(38px,0.6fr)_minmax(90px,1fr)_56px]",
+} as const
+/** a box narrower than each of these has no room for that column beside the rest */
+const ENTRY_W = 454
+const LIQ_W = 384
 
 const num = (n: number, dp: number) => n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })
 /** prices keep the places their size needs: four under a dollar, two above */
@@ -112,6 +123,10 @@ export function PositionsTable({
   className,
 }: PositionsTableProps) {
   const reduced = useReducedMotion()
+  const [root, W] = useWidth<HTMLDivElement>(560)
+  const showEntry = W >= ENTRY_W
+  const showLiq = W >= LIQ_W
+  const cols = showEntry ? COLS.all : showLiq ? COLS.noEntry : COLS.core
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "pnl", dir: -1 })
   const [hover, setHover] = useState<string | null>(null)
   const [closed, setClosed] = useState<string[]>([])
@@ -166,7 +181,7 @@ export function PositionsTable({
           )}
         >
           {label}
-          {on && (sort.dir === -1 ? <ChevronDown size={10} strokeWidth={1.8} aria-hidden /> : <ChevronUp size={10} strokeWidth={1.8} aria-hidden />)}
+          {on && (sort.dir === -1 ? <ChevronDown size={10} strokeWidth={1.8} aria-hidden className="shrink-0" /> : <ChevronUp size={10} strokeWidth={1.8} aria-hidden className="shrink-0" />)}
         </button>
       </span>
     )
@@ -174,17 +189,18 @@ export function PositionsTable({
 
   return (
     <div
+      ref={root}
       className={cn("w-full max-w-[560px] tabular-nums [--ink-l:0.5] dark:[--ink-l:1]", className)}
       role="table"
       aria-label={`${title}, ${open.length} open, unrealised ${signedUsd(totalPnl)}`}
     >
       {/* no visible title (2026-10-01) and no totals (2026-10-02): the column heads say what
           this is, and the name and the summed P&L live in the table's aria-label */}
-      <div role="row" className={cn("grid gap-2 px-3 pb-2", COLS)}>
+      <div role="row" className={cn("grid gap-2 px-3 pb-2", cols)}>
         {head("symbol", "Market", true)}
         {head("value", "Size")}
-        {head(null, "Entry / mark")}
-        {head("away", "Liquidation")}
+        {showEntry && head(null, "Entry / mark")}
+        {showLiq && head("away", "Liquidation")}
         {head("pnl", "Unrealised P&L")}
         <span role="columnheader" className="sr-only">
           Close
@@ -221,12 +237,12 @@ export function PositionsTable({
               }}
             >
               <motion.div
-                className={cn("grid items-center gap-2 px-3 py-2", COLS)}
+                className={cn("grid items-center gap-2 px-3 py-2", cols)}
                 initial={reduced ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={reduced ? { duration: 0 } : { duration: 0.35, ease: EASE, delay: Math.min(i, 7) * 0.035 }}
               >
-                <span role="cell" className="flex min-w-0 items-center gap-2">
+                <span role="cell" className={cn("flex min-w-0 items-center", showLiq ? "gap-2" : "gap-1.5")}>
                   {renderIcon && (
                     <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center">
                       {renderIcon(p.symbol, 24)}
@@ -234,7 +250,7 @@ export function PositionsTable({
                   )}
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate text-[12px] font-semibold text-foreground/90">{p.symbol}</span>
-                    <span className="text-[10px] font-medium" style={{ color: ink(hue) }}>
+                    <span className="whitespace-nowrap text-[10px] font-medium" style={{ color: ink(hue) }}>
                       {p.side === "long" ? "Long" : "Short"} {p.leverage}×
                     </span>
                   </span>
@@ -243,14 +259,18 @@ export function PositionsTable({
                   <span className="text-[11px] text-foreground/90">{size(p.size)}</span>
                   <span className="text-[10.5px] text-foreground/60">{usd(valueOf(p))}</span>
                 </span>
-                <span role="cell" className="flex flex-col items-end gap-0.5">
-                  <span className="text-[11px] text-foreground/60">{price(p.entry)}</span>
-                  <span className="text-[11px] text-foreground/90">{price(p.mark)}</span>
-                </span>
-                <span role="cell" className="flex flex-col items-end gap-0.5">
-                  <span className="text-[11px] text-foreground/90">{price(liqOf(p))}</span>
-                  <span className="text-[10.5px] text-foreground/60">{awayOf(p).toFixed(1)}% away</span>
-                </span>
+                {showEntry && (
+                  <span role="cell" className="flex flex-col items-end gap-0.5">
+                    <span className="text-[11px] text-foreground/60">{price(p.entry)}</span>
+                    <span className="text-[11px] text-foreground/90">{price(p.mark)}</span>
+                  </span>
+                )}
+                {showLiq && (
+                  <span role="cell" className="flex flex-col items-end gap-0.5">
+                    <span className="text-[11px] text-foreground/90">{price(liqOf(p))}</span>
+                    <span className="whitespace-nowrap text-[10.5px] text-foreground/60">{awayOf(p).toFixed(1)}% away</span>
+                  </span>
+                )}
                 <span role="cell" className="flex flex-col items-end gap-0.5" style={{ color: ink(pnl >= 0 ? GREEN : RED) }}>
                   <span className="text-[11.5px] font-semibold">{signedUsd(pnl)}</span>
                   <span className="text-[10px]">{signedPct(marginOf(p) > 0 ? (pnl / marginOf(p)) * 100 : 0)}</span>

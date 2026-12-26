@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { motion, useAnimate, useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Date Range Picker, written new through ssych-component (2026-09-29).
    What it is for: choosing the window a board plots, by preset or by two presses on a
@@ -42,8 +43,14 @@ import { cn } from "@/lib/utils"
    fainter than a set window: a 10% accent wash, the dropped end solid, the pointed end at
    35%. The line swaps in place (4px, 2px blur, 150ms) only when what it reads changes
    kind: an end dropped, a window set, a preset pressed; the days of a sweep change in
-   place. */
+   place.
+   2026-12-26: where two months do not fit side by side (a box under 416px, a phone) the
+   sheet shows one, the month the window ends in, with both arrows on it. Its seven columns
+   take the box's width and a day is 36px tall for a thumb; the run between the two ends
+   fills from the middle of one end's day to the middle of the other's. */
 
+/** two months of 196px and the 24px between them; a narrower box shows one month */
+const TWO_UP = 416
 const EASE = [0.16, 1, 0.3, 1] as const
 const ACCENT = "var(--chart-1)"
 
@@ -162,7 +169,9 @@ export function DateRangePicker({
 }: DateRangePickerProps) {
   const reduced = useReducedMotion()
   const uid = useId().replace(/:/g, "")
-  const root = useRef<HTMLDivElement>(null)
+  const [root, boxW] = useWidth<HTMLDivElement>(TWO_UP)
+  /** how many months the box has room for */
+  const span = boxW < TWO_UP ? 1 : 2
   /** set by a key press, so the day it moved to takes the focus after the render */
   const follow = useRef(false)
   /** the last move came from the keyboard: the readout then changes at once */
@@ -185,10 +194,13 @@ export function DateRangePicker({
   /** the day the arrow keys move from */
   const [cursor, setCursor] = useState(set.to)
 
-  /* the left month on the sheet; the right one is the month after it */
+  /* the last month on the sheet; with two up, the left one is the month before it. Held by
+     its last month, so the sheet keeps the same end when the box turns narrow or wide */
   const ymMin = ymOf(lo)
-  const ymMax = Math.max(ymMin, ymOf(hi) - 1)
-  const [ym, setYm] = useState(clamp(ymOf(set.to) - 1, ymMin, ymMax))
+  const ymMax = Math.max(ymMin, ymOf(hi) - span + 1)
+  const [lastYm, setLastYm] = useState(ymOf(set.to))
+  const ym = clamp(lastYm - span + 1, ymMin, ymMax)
+  const setYm = (first: number) => setLastYm(first + span - 1)
 
   /* before paint, once the new months are in the DOM, so no frame shows them unmoved */
   useLayoutEffect(() => {
@@ -227,13 +239,13 @@ export function DateRangePicker({
     lift()
   }
   /** bring a day onto the sheet, turning the fewest pages */
-  const show = (d: number) => setYm((now) => clamp(ymOf(d) < now ? ymOf(d) : ymOf(d) > now + 1 ? ymOf(d) - 1 : now, ymMin, ymMax))
+  const show = (d: number) => setYm(clamp(ymOf(d) < ym ? ymOf(d) : ymOf(d) > ym + span - 1 ? ymOf(d) - span + 1 : ym, ymMin, ymMax))
   const turn = (by: number) => {
     const next = clamp(ym + by, ymMin, ymMax)
     setYm(next)
     if (next !== ym) turned.current = by < 0 ? -1 : 1
     /* the key cursor comes along, so Tab still lands on the sheet */
-    if (ymOf(cursor) < next || ymOf(cursor) > next + 1) setCursor(clamp(by < 0 ? firstOf(next + 2) - 1 : firstOf(next), lo, hi))
+    if (ymOf(cursor) < next || ymOf(cursor) > next + span - 1) setCursor(clamp(by < 0 ? firstOf(next + span) - 1 : firstOf(next), lo, hi))
   }
 
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -264,7 +276,7 @@ export function DateRangePicker({
   const length = band.to - band.from + 1
 
   const viewFrom = firstOf(ym)
-  const viewTo = firstOf(ym + 2) - 1
+  const viewTo = firstOf(ym + span) - 1
   /** the one day Tab lands on */
   const stop = cursor >= viewFrom && cursor <= viewTo ? cursor : clamp(viewFrom, lo, hi)
 
@@ -272,6 +284,16 @@ export function DateRangePicker({
      dropped end solid, the end under the pointer at 35% */
   const fill = sweeping ? `color-mix(in srgb, ${ACCENT} 10%, transparent)` : ink(8)
   const PEEK_END = `color-mix(in srgb, ${ACCENT} 35%, transparent)`
+  /* one month up, a day's column is wider than its round button: the run starts and stops
+     in the middle of its two ends, so nothing sticks out past them */
+  const run = (d: number, col: number) => {
+    if (span === 2 || (d !== band.from && d !== band.to)) return fill
+    /* a week that starts on the last day, or ends on the first, has no run to join */
+    if (band.from === band.to || col === (d === band.from ? 6 : 0)) return undefined
+    return `linear-gradient(${d === band.from ? 90 : 270}deg, transparent 50%, ${fill} 50%)`
+  }
+  const cols = span === 2 ? "grid-cols-[repeat(7,28px)]" : "grid-cols-7"
+  const cell = span === 2 ? "block h-7 w-7" : "grid h-9 place-items-center"
   const ease = reduced ? "none" : "background-color 150ms, color 150ms"
 
   return (
@@ -295,7 +317,7 @@ export function DateRangePicker({
                 commit(r.from, r.to)
                 lift()
                 setCursor(r.to)
-                setYm(clamp(ymOf(r.to) - 1, ymMin, ymMax))
+                setYm(clamp(ymOf(r.to) - span + 1, ymMin, ymMax))
               }}
               className={cn(
                 "relative h-7 rounded-[10.5px] px-3 text-[11px] font-medium outline-none transition-colors duration-150 focus-visible:bg-foreground/[0.06]",
@@ -320,13 +342,13 @@ export function DateRangePicker({
       </div>
 
       <div ref={sheet} className="mt-4 flex gap-6" onKeyDown={onKey}>
-        {[ym, ym + 1].map((m, side) => {
+        {(span === 2 ? [ym, ym + 1] : [ym]).map((m, side) => {
           const first = firstOf(m)
           const count = firstOf(m + 1) - first
           const lead = weekday(first)
           const title = `${MONTHS[m % 12]} ${Math.floor(m / 12)}`
           return (
-            <div key={m} role="group" aria-label={title} className="w-[196px] shrink-0">
+            <div key={m} role="group" aria-label={title} className={span === 2 ? "w-[196px] shrink-0" : "w-full"}>
               <div className="relative flex h-6 items-center justify-center">
                 {side === 0 && (
                   <button type="button" aria-label="Earlier month" disabled={ym <= ymMin} onClick={() => turn(-1)} className={cn(NAV, "left-0")}>
@@ -336,7 +358,7 @@ export function DateRangePicker({
                   </button>
                 )}
                 <span className="text-[11.5px] font-medium text-foreground/90">{title}</span>
-                {side === 1 && (
+                {side === span - 1 && (
                   <button type="button" aria-label="Later month" disabled={ym >= ymMax} onClick={() => turn(1)} className={cn(NAV, "right-0")}>
                     <svg aria-hidden width="5" height="8" viewBox="0 0 5 8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M1 1l3 3-3 3" />
@@ -345,7 +367,7 @@ export function DateRangePicker({
                 )}
               </div>
 
-              <div aria-hidden className="mt-2 grid grid-cols-[repeat(7,28px)]">
+              <div aria-hidden className={cn("mt-2 grid", cols)}>
                 {WEEKDAYS.map((w) => (
                   <span key={w} className="pb-1 text-center text-[9px] text-foreground/35">
                     {w[0]}
@@ -354,9 +376,9 @@ export function DateRangePicker({
               </div>
 
               {/* six weeks tall whatever the month, so the line under the sheet never jumps */}
-              <div data-sheet className="grid min-h-[168px] grid-cols-[repeat(7,28px)] content-start">
+              <div data-sheet className={cn("grid content-start", cols, span === 2 ? "min-h-[168px]" : "min-h-[216px]")}>
                 {Array.from({ length: lead + count }, (_, i) => {
-                  if (i < lead) return <span key={i} className="block h-7 w-7" />
+                  if (i < lead) return <span key={i} className={cell} />
                   const d = first + i - lead
                   const col = i % 7
                   const off = d < lo || d > hi
@@ -370,8 +392,8 @@ export function DateRangePicker({
                     /* the cell paints the run, so the fill is unbroken from day to day */
                     <span
                       key={i}
-                      className={cn("block h-7 w-7", opens && "rounded-l-[3px]", closes && "rounded-r-[3px]")}
-                      style={{ background: inBand ? fill : undefined, transition: ease }}
+                      className={cn(cell, opens && "rounded-l-[3px]", closes && "rounded-r-[3px]")}
+                      style={{ background: inBand ? run(d, col) : undefined, transition: ease }}
                     >
                       <button
                         type="button"
@@ -391,7 +413,8 @@ export function DateRangePicker({
                           if (pick !== null) setPeek(d)
                         }}
                         className={cn(
-                          "relative h-7 w-7 rounded-full text-[10.5px] outline-none disabled:pointer-events-none",
+                          "relative rounded-full outline-none disabled:pointer-events-none",
+                          span === 2 ? "h-7 w-7 text-[10.5px]" : "h-9 w-9 text-[12px]",
                           edge ? "font-semibold" : "hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.1]",
                         )}
                         style={{

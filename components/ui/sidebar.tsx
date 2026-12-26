@@ -194,7 +194,7 @@ export function Sidebar({ sections, activeLabel }: { sections: SidebarSection[];
   const panel = (onClose?: () => void) => (
     <div className="flex h-full w-[264px] flex-col px-4 py-5">
       <div className="flex items-center justify-between gap-2">
-        <img src="/assets/wordmark.svg" alt="ssych" className="h-[24px] w-auto select-none" draggable={false} />
+        <img src="/assets/wordmark.svg" alt="ssych" className="h-[24px] w-auto select-none invert dark:invert-0" draggable={false} />
         <button
           type="button"
           onClick={onClose ?? (() => setCollapsed(true))}
@@ -241,7 +241,7 @@ export function Sidebar({ sections, activeLabel }: { sections: SidebarSection[];
           >
             <Menu className="h-5 w-5" />
           </button>
-          <img src="/assets/wordmark.svg" alt="ssych" className="h-[18px] w-auto select-none" draggable={false} />
+          <img src="/assets/wordmark.svg" alt="ssych" className="h-[18px] w-auto select-none invert dark:invert-0" draggable={false} />
         </div>
 
         <div className="flex flex-1 items-center justify-center px-6 text-center text-[13px] text-foreground/30">

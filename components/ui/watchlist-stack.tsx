@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { ICON_BUTTON } from "@/components/ui/control-classes"
 import { RowAction, rowExit, useRowExit } from "@/components/ui/row-action"
 import { ScrubLine } from "@/components/ui/scrub-line"
+import { useWidth } from "@/components/ui/use-width"
 import { WatchlistPicker } from "@/components/ui/watchlist-stack-picker"
 
 /* Watchlist Stack, promoted from a lab sketch through ssych-component (2026-09-29).
@@ -58,6 +59,9 @@ import { WatchlistPicker } from "@/components/ui/watchlist-stack-picker"
    cell as the small one (the arrow keys step it), and the small line steps out while
    the large one is up so the session is not drawn twice. The Remove keeps its column.
    Reduced motion: the height changes at once and the line fades in over 150ms.
+   2026-12-26: under 380px (a phone, a side panel) the small line gives up its room so the
+   company name keeps its own: the price column takes what the longest price needs, the line
+   what is left up to 72px, and it steps out when that is under 40px.
    Formulas in the open row (each on the price scale, value × price ÷ last value):
    · open   first value of the series
    · high   highest value of the series        · low   lowest value of the series */
@@ -169,10 +173,25 @@ const clock = (i: number, n: number) => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
 }
 
+/** under this the name would lose its place to the line and the price */
+const NARROW_W = 380
+/** the row's edges, its mark, its three gaps and the Remove column, narrow */
+const FIXED_W = 150
+
+/** the columns every row shares: the gap, the small line (0 is none) and the price */
+function fitRow(W: number, compact: boolean, list: WatchStock[]) {
+  if (W >= NARROW_W) return compact ? { gap: 10, line: 72, price: 68 } : { gap: 14, line: 90, price: 76 }
+  const price = Math.min(76, Math.max(52, ...list.map((s) => Math.ceil(usd(s.price).length * 7.3))))
+  /* a name is about 7px a character; past 72 it shortens, so the line is not lost to one long name */
+  const name = Math.min(72, Math.max(54, ...list.map((s) => s.name.length * 7)))
+  const room = W - FIXED_W - price - name
+  return { gap: 10, line: room < 40 ? 0 : Math.min(72, room), price }
+}
+
 function Row({
   stock: s,
   index,
-  compact,
+  fit,
   dim,
   onHot,
   onSelect,
@@ -186,7 +205,7 @@ function Row({
 }: {
   stock: WatchStock
   index: number
-  compact: boolean
+  fit: ReturnType<typeof fitRow>
   dim: boolean
   onHot: (on: boolean) => void
   onSelect?: (ticker: string) => void
@@ -212,7 +231,7 @@ function Row({
   const max = Math.max(...data)
   const min = Math.min(...data)
   const span = Math.max(1e-9, max - min)
-  const width = compact ? 72 : 90
+  const width = fit.line
   const x = (i: number) => 2 + (i / Math.max(1, last)) * (width - 4)
   const y = (v: number) => 3 + (1 - (v - min) / span) * (H - 6)
   const line = data.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ")
@@ -263,7 +282,7 @@ function Row({
     >
       <motion.span
         className="grid items-center py-2.5 pl-3"
-        style={{ columnGap: compact ? 10 : 14, gridTemplateColumns: `28px minmax(0,1fr) ${width}px minmax(${compact ? 68 : 76}px,auto)` }}
+        style={{ columnGap: fit.gap, gridTemplateColumns: `28px minmax(0,1fr) ${width ? `${width}px ` : ""}minmax(${fit.price}px,auto)` }}
         initial={reduced ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reduced ? { duration: 0 } : { duration: 0.3, ease: EASE, delay: Math.min(index, 7) * 0.035 }}
@@ -289,7 +308,7 @@ function Row({
         </span>
         {/* while the session is open under the row its small line steps out (it keeps its
             column), so the same line is not drawn twice */}
-        <span
+        {width > 0 && <span
           ref={boxRef}
           className={cn("block cursor-crosshair touch-none transition-opacity duration-150", open && "pointer-events-none opacity-0")}
           onPointerMove={onMove}
@@ -313,7 +332,7 @@ function Row({
               </g>
             )}
           </svg>
-        </span>
+        </span>}
         {/* the price cell swaps in place under the scrub (text swap: 4px, 2px blur, 150ms) from a
             dimmed copy, so it never blinks out; reduced motion keeps the fade */}
         <motion.span
@@ -420,7 +439,8 @@ export function WatchlistStack({
   const listed = new Set(list.map((s) => s.ticker))
   const offer = candidates.filter((c) => !listed.has(c.ticker))
   const closePicker = useCallback(() => setPicking(false), [])
-  const root = useRef<HTMLDivElement>(null)
+  const [root, W] = useWidth<HTMLDivElement>(400)
+  const fit = fitRow(W, compact, list)
   /** a press opens the row in place only when no host takes the press; one row at a time */
   const can = expandable && !onSelect
   const [opened, setOpened] = useState<string | null>(null)
@@ -434,7 +454,7 @@ export function WatchlistStack({
     }
     doc.addEventListener("keydown", onKey)
     return () => doc.removeEventListener("keydown", onKey)
-  }, [open, picking])
+  }, [open, picking, root])
 
   const add = (ticker: string) => {
     const s = candidates.find((c) => c.ticker === ticker)
@@ -490,7 +510,7 @@ export function WatchlistStack({
               <Row
                 stock={s}
                 index={i}
-                compact={compact}
+                fit={fit}
                 dim={(leaving ?? hot) !== null && (leaving ?? hot) !== s.ticker}
                 onHot={(on) => setHot(on ? s.ticker : null)}
                 onSelect={onSelect}

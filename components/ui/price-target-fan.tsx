@@ -1,10 +1,11 @@
 // provenance: original
 "use client"
 
-import { useCallback, useId, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { motion, useInView, useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Price Target Fan, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -35,6 +36,8 @@ import { cn } from "@/lib/utils"
    then who set it at /45. The readout swaps only when the mode changes (rest, scrub, a
    target), the crosshair follows the pointer with no easing, gridlines are solid at 5%,
    axis text is 9px at /45, and the width is 560 like the other price charts.
+   2026-12-26: in a box narrower than that the chart is drawn again at the width it gets
+   (use-width.ts), at once, so the targets' names stay beside their dots and nothing is cut.
    Formulas:
    · move against now = (target or scrubbed price − price now) ÷ price now × 100
    · gridlines        = round steps of 1, 2, 2.5 or 5 × a power of ten, at most four, over
@@ -62,7 +65,8 @@ export interface PriceTarget {
   color?: string
 }
 
-const W = 560
+/** the width it is made for; a narrower box draws it again to fit */
+const FULL_W = 560
 const H = 236
 /** the price axis on the right holds a named reference like "$232 High" */
 const PAD = { l: 8, r: 76, t: 16, b: 28 }
@@ -133,7 +137,7 @@ export function PriceTargetFan({
   const [scrub, setScrub] = useState<number | null>(null)
   const [hotT, setHotT] = useState<number | null>(null)
   /* the entrance plays once, when a third of the chart is in view; reduced motion lands at once */
-  const rootRef = useRef<HTMLDivElement>(null)
+  const [rootRef, W] = useWidth<HTMLDivElement>(FULL_W)
   const seen = useInView(rootRef, { once: true, amount: 0.3 })
   const play = !!reduced || seen
   const histClipId = `${uid}-hist`
@@ -168,7 +172,7 @@ export function PriceTargetFan({
       return { ...t, color, strength: i === 1 ? 1 : 0.6, ty, d: `M${nowX},${nowY} Q${cx},${cy} ${endX},${ty}`, cx, cy }
     })
     return { hx, nowX, nowY, endX, line, proj }
-  }, [hist, targets, current, y])
+  }, [hist, targets, current, y, W])
 
   const onMove = (e: React.PointerEvent) => {
     const el = svgRef.current
@@ -242,9 +246,19 @@ export function PriceTargetFan({
     return { step, out }
   }, [yMin, yMax])
   const still = reduced ? { duration: 0 } : undefined
+  /* a new width is not a change of data: it lands at once */
+  const lastW = useRef(W)
+  const resized = lastW.current !== W
+  useEffect(() => {
+    lastW.current = W
+  }, [W])
   /** a change of data glides between the two states */
-  const morph = still ?? { duration: 0.35, ease: EASE }
+  const morph = still ?? (resized ? { duration: 0 } : { duration: 0.35, ease: EASE })
   const fanW = geo.endX - geo.nowX + 40
+  /* the middle date steps aside where a narrow box has no room for it after the first (9px
+     figures run about 5.2px each) */
+  const midX = geo.hx(26)
+  const midFits = midX - PAD.l > (dates.start.length + dates.mid.length / 2) * 5.2 + 6
 
   return (
     <div ref={rootRef} className={cn("w-[560px] max-w-full tabular-nums [--ink-l:0.5] dark:[--ink-l:1]", className)}>
@@ -345,7 +359,7 @@ export function PriceTargetFan({
           {/* the date axis: history, now, horizon */}
           {[
             { x: geo.hx(0), t: dates.start, a: "start" as const },
-            { x: geo.hx(26), t: dates.mid, a: "middle" as const },
+            ...(midFits ? [{ x: midX, t: dates.mid, a: "middle" as const }] : []),
             { x: geo.nowX, t: "Now", a: "middle" as const },
             { x: geo.endX, t: dates.horizon, a: "middle" as const },
           ].map((d) => (

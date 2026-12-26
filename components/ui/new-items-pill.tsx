@@ -8,6 +8,7 @@ import { ArrowUp } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { LiveToggle } from "@/components/ui/live-toggle"
 import { usePointed } from "@/components/ui/use-pointed"
+import { useWidth } from "@/components/ui/use-width"
 
 /* New Items Pill, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -42,6 +43,9 @@ import { usePointed } from "@/components/ui/use-pointed"
    tape is on topic: invented tickers became a desk's real mix (AAPL, NVDA and MSFT on
    Nasdaq, JPM and V on NYSE) at plausible prices, sizes in shares, and the venue after the
    symbol; the default title (aria only) is "Desk fills, Nasdaq and NYSE".
+   2026-12-26: under 360px (a phone) the time, size and price columns close up to what they
+   hold, so the symbol and its venue are read whole. The tape is positioned, so the words it
+   keeps for a screen reader scroll with it; they used to make the page as tall as every row.
    Formulas:
    · price = base × (1 + (g − 0.5) × 0.2%), g a hash of the fill's number
    · size  = the instrument's range at a second hash h (AAPL 5 to 600, NVDA 5 to 900 shares) */
@@ -109,6 +113,9 @@ const CAP = 80
 const TOP = 4
 
 const COLS = "grid grid-cols-[64px_1fr_72px_76px] items-center gap-2 px-3"
+/** under this the symbol and its venue no longer fit between those columns */
+const TIGHT_W = 360
+const TIGHT_COLS = "grid grid-cols-[48px_1fr_40px_56px] items-center gap-2 px-3"
 
 /**
  * A live tape that refuses to move the ground under you.
@@ -135,6 +142,8 @@ export function NewItemsPill({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const [boxRef, W] = useWidth<HTMLDivElement>(440)
+  const cols = W < TIGHT_W ? TIGHT_COLS : COLS
   const scroller = useRef<HTMLDivElement>(null)
   const next = useRef(SEED)
   /** scrollHeight captured before a prepend, so the pin can measure the delta */
@@ -209,14 +218,14 @@ export function NewItemsPill({
         />
       </div>
 
-      <div className={cn(COLS, "border-b border-foreground/[0.04] pb-1.5 text-[10.5px] text-foreground/45")}>
+      <div className={cn(cols, "border-b border-foreground/[0.04] pb-1.5 text-[10.5px] text-foreground/45")}>
         <span>Time</span>
         <span>Symbol</span>
         <span className="text-right">Size</span>
         <span className="text-right">Price</span>
       </div>
 
-      <div className="relative">
+      <div ref={boxRef} className="relative">
         {/* the pill floats over the tape; only the button itself takes the pointer */}
         <div
           role="status"
@@ -254,7 +263,8 @@ export function NewItemsPill({
           onScroll={onScroll}
           role="log"
           aria-label={`${title}, newest first`}
-          className="group/tape h-[264px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          tabIndex={0}
+          className="group/tape relative h-[264px] overflow-y-auto rounded-[6px] outline-none focus-visible:bg-foreground/[0.03] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{
             overflowAnchor: "none",
             /* no scrollbar; the edges fade instead, the top one only once you have scrolled away */
@@ -284,7 +294,7 @@ export function NewItemsPill({
                     a fill lands, and the browser keeps hover honest where state would go stale */}
                 <div
                   className={cn(
-                    COLS,
+                    cols,
                     "rounded-[6px] py-2.5 transition-[opacity,background-color] duration-150 hover:bg-foreground/[0.04] group-hover/tape:[&:not(:hover)]:opacity-50 motion-reduce:transition-none",
                   )}
                 >

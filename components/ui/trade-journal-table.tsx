@@ -7,6 +7,7 @@ import { ChevronDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { SegmentedControl } from "@/components/ui/segmented-control"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Trade Journal Table, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -27,6 +28,10 @@ import { SegmentedControl } from "@/components/ui/segmented-control"
    the shared SegmentedControl. Heads are 10.5px /45 and sort on a click, the sorted one /90
    with a chevron, date (newest first) by default. An open trade shows an en dash under
    Net P&L, since it has no net yet; its entry fee is in its pointed formula.
+   2026-12-26: seven columns need 572px, so in a narrower box (a phone, a side panel) the
+   table folds to four of two lines, heads and rows alike: the day over its time, the asset
+   over its side, the size over its entry, the net over its outcome. Every figure and every
+   sort is still there.
    Formulas:
    · fees  0.05% × notional per side: 2 sides on a closed trade, 1 on an open one
    · net   gross P&L − fees (closed trades)
@@ -85,14 +90,20 @@ const RANGES = [
 type Range = (typeof RANGES)[number]["label"]
 
 const COLS = "96px minmax(0,1fr) 52px 64px 84px 84px 56px"
+/** what the seven columns and their gaps need; under it they pair up on two lines */
+const FOLD_W = 572
+const FOLD_COLS = "40px minmax(0,1.2fr) minmax(44px,1fr) minmax(70px,1.2fr)"
+/** two lines filled a column at a time: date, then asset and side, size and entry, net and status */
+const FOLD_GRID = "grid grid-flow-col grid-rows-2 gap-x-3 gap-y-0.5"
 const DAY_MS = 86_400_000
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-function fmtDate(iso: string) {
+function dayAndTime(iso: string) {
   const [d, t] = iso.split("T")
   const [, m, day] = d.split("-").map(Number)
-  return `${MONTHS[m - 1]} ${day}, ${t.slice(0, 5)}`
+  return [`${MONTHS[m - 1]} ${day}`, t.slice(0, 5)]
 }
+const fmtDate = (iso: string) => dayAndTime(iso).join(", ")
 const money = (n: number, dp = 2) =>
   `$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${money(n)}`
@@ -135,6 +146,8 @@ export function TradeJournalTable({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const [root, W] = useWidth<HTMLDivElement>(640)
+  const fold = W < FOLD_W
   const [range, setRange] = useState<Range>("All")
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: -1 })
   const [hot, setHot] = useState<string | null>(null)
@@ -170,7 +183,7 @@ export function TradeJournalTable({
   const head = (key: SortKey, label: string, right = false) => {
     const on = sort.key === key
     return (
-      <span role="columnheader" aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className="flex">
+      <span role="columnheader" aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className={cn("flex", fold && key === "date" && "row-span-2 items-start")}>
         <button
           type="button"
           onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : -1 }))}
@@ -182,95 +195,107 @@ export function TradeJournalTable({
           )}
         >
           {label}
-          {on && <ChevronDown size={10} strokeWidth={1.8} aria-hidden className={cn("transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sort.dir !== -1 && "rotate-180")} />}
+          {on && <ChevronDown size={10} strokeWidth={1.8} aria-hidden className={cn("shrink-0 transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", sort.dir !== -1 && "rotate-180")} />}
         </button>
       </span>
     )
   }
 
   return (
-    <div className={cn("w-full max-w-[640px] tabular-nums", className)} role="table" aria-label={`${title}, ${count}, net ${signed(total)} after fees`}>
+    <div ref={root} className={cn("w-full max-w-[640px] tabular-nums", className)}>
       <div className="flex items-center justify-between px-3 pb-3">
         <span className="text-[13px] font-medium text-foreground/90">{title}</span>
         <SegmentedControl options={RANGES.map((r) => r.label)} value={range} onChange={(v) => setRange(v as Range)} />
       </div>
 
-      <div role="row" className="grid gap-3 border-b border-foreground/[0.04] px-3 pb-2" style={{ gridTemplateColumns: COLS }}>
-        {head("date", "Date")}
-        {head("asset", "Asset")}
-        {head("side", "Side")}
-        {head("size", "Size", true)}
-        {head("entry", "Entry", true)}
-        {head("net", "Net P&L", true)}
-        {head("status", "Status", true)}
-      </div>
+      <div role="table" aria-label={`${title}, ${count}, net ${signed(total)} after fees`}>
+        <div role="row" className={cn("border-b border-foreground/[0.04] px-3 pb-2", fold ? FOLD_GRID : "grid gap-3")} style={{ gridTemplateColumns: fold ? FOLD_COLS : COLS }}>
+          {head("date", "Date")}
+          {head("asset", "Asset")}
+          {head("side", "Side")}
+          {head("size", "Size", true)}
+          {head("entry", "Entry", true)}
+          {head("net", "Net P&L", true)}
+          {head("status", "Status", true)}
+        </div>
 
-      <div role="rowgroup" className="relative" onPointerLeave={() => setHot(null)}>
-        {/* a sort glides the rows to their new places; a row the range drops fades out */}
-        <AnimatePresence initial={false} mode="popLayout">
-        {shown.map((r, i) => {
-          const open = r.status === "Open"
-          const n = net(r)
-          const dim = hot !== null && hot !== r.id
-          return (
-            <motion.div
-              layout={reduced ? false : "position"}
-              initial={reduced ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: dim ? 0.45 : 1, y: 0 }}
-              exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.15, ease: EASE } }}
-              transition={
-                reduced
-                  ? { duration: 0.2 }
-                  : landed
-                    ? { duration: 0.2, ease: EASE, layout: { type: "spring", stiffness: 400, damping: 32 } }
-                    : { duration: 0.3, ease: EASE, delay: Math.min(i, 7) * 0.04 }
-              }
-              role="row"
-              tabIndex={0}
-              onPointerEnter={() => setHot(r.id)}
-              onFocus={() => setHot(r.id)}
-              onBlur={() => setHot(null)}
-              className="grid items-center gap-3 border-b border-foreground/[0.04] px-3 py-2.5 outline-none transition-[background-color] duration-200 hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.06]"
-              key={r.id}
-              style={{ gridTemplateColumns: COLS }}
-            >
-              <span role="cell" className="whitespace-nowrap text-[11px] text-foreground/60">
-                {fmtDate(r.at)}
-              </span>
-              <span role="cell" className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-foreground/90">
-                {renderIcon && <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center">{renderIcon(r.asset, 20)}</span>}
-                <span className="truncate">{r.asset}</span>
-              </span>
-              <span role="cell" className="text-[11px] font-medium" style={{ color: r.side === "Long" ? GREEN : RED }}>
-                {r.side}
-              </span>
-              <span role="cell" className="text-right text-[12px] text-foreground/90">
-                {/* whole shares read as whole numbers; a fractional size keeps four places */}
-                {Number.isInteger(r.qty) ? r.qty.toLocaleString("en-US") : r.qty.toFixed(4)}
-              </span>
-              <span role="cell" className="text-right text-[12px] text-foreground/90">
-                {r.entry.toLocaleString("en-US")}
-              </span>
-              {/* net = gross − fees; fees = 0.05% of notional per side */}
-              <span
-                role="cell"
-                className={cn("text-right text-[12px] font-medium", open && "text-foreground/45")}
-                style={{ color: open ? undefined : n < 0 ? RED : GREEN }}
+        <div role="rowgroup" className="relative" onPointerLeave={() => setHot(null)}>
+          {/* a sort glides the rows to their new places; a row the range drops fades out */}
+          <AnimatePresence initial={false} mode="popLayout">
+          {shown.map((r, i) => {
+            const open = r.status === "Open"
+            const n = net(r)
+            const dim = hot !== null && hot !== r.id
+            return (
+              <motion.div
+                layout={reduced ? false : "position"}
+                initial={reduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: dim ? 0.45 : 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.15, ease: EASE } }}
+                transition={
+                  reduced
+                    ? { duration: 0.2 }
+                    : landed
+                      ? { duration: 0.2, ease: EASE, layout: { type: "spring", stiffness: 400, damping: 32 } }
+                      : { duration: 0.3, ease: EASE, delay: Math.min(i, 7) * 0.04 }
+                }
+                role="row"
+                tabIndex={0}
+                onPointerEnter={() => setHot(r.id)}
+                onFocus={() => setHot(r.id)}
+                onBlur={() => setHot(null)}
+                className={cn(
+                  "items-center border-b border-foreground/[0.04] px-3 py-2.5 outline-none transition-[background-color] duration-200 hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.06]",
+                  fold ? FOLD_GRID : "grid gap-3",
+                )}
+                key={r.id}
+                style={{ gridTemplateColumns: fold ? FOLD_COLS : COLS }}
               >
-                {open ? "–" : signed(n)}
-              </span>
-              {/* the outcome is a pass or a fail: win in green, loss in red, open stays muted */}
-              <span
-                role="cell"
-                className={cn("text-right text-[11px]", open && "text-foreground/45")}
-                style={{ color: open ? undefined : r.status === "Win" ? GREEN : RED }}
-              >
-                {r.status}
-              </span>
-            </motion.div>
-          )
-        })}
-        </AnimatePresence>
+                {fold ? (
+                  <span role="cell" className="row-span-2 grid grid-rows-subgrid items-center whitespace-nowrap text-[11px] text-foreground/60">
+                    <span>{dayAndTime(r.at)[0]}</span>
+                    <span className="text-foreground/45">{dayAndTime(r.at)[1]}</span>
+                  </span>
+                ) : (
+                  <span role="cell" className="whitespace-nowrap text-[11px] text-foreground/60">
+                    {fmtDate(r.at)}
+                  </span>
+                )}
+                <span role="cell" className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-foreground/90">
+                  {renderIcon && <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center">{renderIcon(r.asset, 20)}</span>}
+                  <span className="truncate">{r.asset}</span>
+                </span>
+                <span role="cell" className={cn("text-[11px] font-medium", fold && renderIcon && "pl-7")} style={{ color: r.side === "Long" ? GREEN : RED }}>
+                  {r.side}
+                </span>
+                <span role="cell" className="text-right text-[12px] text-foreground/90">
+                  {/* whole shares read as whole numbers; a fractional size keeps four places */}
+                  {Number.isInteger(r.qty) ? r.qty.toLocaleString("en-US") : r.qty.toFixed(4)}
+                </span>
+                <span role="cell" className="text-right text-[12px] text-foreground/90">
+                  {r.entry.toLocaleString("en-US")}
+                </span>
+                {/* net = gross − fees; fees = 0.05% of notional per side */}
+                <span
+                  role="cell"
+                  className={cn("text-right text-[12px] font-medium", open && "text-foreground/45")}
+                  style={{ color: open ? undefined : n < 0 ? RED : GREEN }}
+                >
+                  {open ? "–" : signed(n)}
+                </span>
+                {/* the outcome is a pass or a fail: win in green, loss in red, open stays muted */}
+                <span
+                  role="cell"
+                  className={cn("text-right text-[11px]", open && "text-foreground/45")}
+                  style={{ color: open ? undefined : r.status === "Win" ? GREEN : RED }}
+                >
+                  {r.status}
+                </span>
+              </motion.div>
+            )
+          })}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* the pointed row's formula only; two lines tall so a long one wraps and is never

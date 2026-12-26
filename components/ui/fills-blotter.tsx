@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { CopiedMark, CopiedStatus, CopyRest, useCopied } from "@/components/ui/copy-confirm"
 import { LiveToggle } from "@/components/ui/live-toggle"
 import { usePointed } from "@/components/ui/use-pointed"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Fills Blotter, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -52,6 +53,10 @@ import { usePointed } from "@/components/ui/use-pointed"
    Call Card gives). The id and the tick share one grid cell, so the width never changes;
    the pointed row already holds the arrivals, so nothing moves under the press. By
    keyboard: Tab to a row, Tab again to its id, Enter or Space.
+   2026-12-26: under 480px (a phone, a side column) the symbol had no room left between the
+   fixed columns. There the row reads on two lines at the same 40px: the side goes under its
+   symbol, and the pointed row's venue, fee and order id follow it along that second line,
+   the full way to the right edge, so the id can still be read and copied.
    Formulas:
    · today = 18 settled before the window + the seeded rows + every arrival since */
 
@@ -101,6 +106,9 @@ const DEFAULT_EVENTS: FillEvent[] = [
 ]
 
 const COLS = "56px minmax(0,1fr) 40px 52px 72px 76px"
+/** under this the side folds under the symbol, and each column is as wide as what it holds */
+const FOLD_W = 480
+const FOLD_COLS = "48px minmax(42px,1.4fr) minmax(36px,0.7fr) minmax(52px,1fr) minmax(60px,1fr)"
 const SEED = 8 // rows already resolved on screen at load, enough to fill the list
 const ROW_H = 40
 /** the list holds 7.5 rows, so the half row at the bottom says there is more */
@@ -167,8 +175,36 @@ function StatusWord({ status, frozen }: { status: Status; frozen: boolean }) {
   )
 }
 
-function FillRow({ row, hovered, dim, onHover, frozen }: { row: Row; hovered: boolean; dim: boolean; onHover: (key: string | null) => void; frozen: boolean }) {
+function FillRow({ row, hovered, dim, onHover, frozen, fold }: { row: Row; hovered: boolean; dim: boolean; onHover: (key: string | null) => void; frozen: boolean; fold: boolean }) {
   const { ev, status } = row
+  /* the pointed row reads its venue, fee and order id in place: no row moves (2026-10-02
+     audit); the extras swap in (4px, 2px blur, 150ms). Venue and fee are already in the
+     row's label; the order id is a button of its own */
+  const detail = (
+    <AnimatePresence initial={false}>
+      {hovered && (
+        <motion.span
+          key="detail"
+          data-detail
+          /* clipped sideways only, so the id's hit area can reach the row's height */
+          className="flex min-w-0 flex-1 items-baseline gap-3 overflow-x-clip text-[10.5px] font-normal text-foreground/60"
+          style={{ maskImage: DETAIL_FADE, WebkitMaskImage: DETAIL_FADE }}
+          initial={frozen ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(2px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          exit={{ opacity: 0, transition: { duration: 0.1 } }}
+          transition={{ duration: 0.15, ease: EASE }}
+        >
+          <span aria-hidden className="shrink-0">
+            {ev.venue}
+          </span>
+          <span aria-hidden className="shrink-0">
+            fee ${ev.fee.toFixed(2)}
+          </span>
+          <OrderId id={ev.orderId} />
+        </motion.span>
+      )}
+    </AnimatePresence>
+  )
   const side = sideColor(ev.side)
   const flashColor = status === "rejected" ? RED : GREEN
   return (
@@ -213,41 +249,25 @@ function FillRow({ row, hovered, dim, onHover, frozen }: { row: Row; hovered: bo
         className="transition-colors duration-150 hover:bg-foreground/[0.03]"
       >
         {/* the grid owns the dim, so it never fights the entrance or the shake around it */}
-        <div className="grid items-center gap-3 px-3 transition-opacity duration-200" style={{ gridTemplateColumns: COLS, height: ROW_H - 1, opacity: dim ? 0.45 : 1 }}>
+        <div
+          className={cn("grid items-center px-3 transition-opacity duration-200", fold ? "content-center gap-x-2 leading-[16px]" : "gap-3")}
+          style={{ gridTemplateColumns: fold ? FOLD_COLS : COLS, height: ROW_H - 1, opacity: dim ? 0.45 : 1 }}
+        >
           <span role="cell" className="text-[11px] text-foreground/45">
             {ev.time}
           </span>
-          {/* the pointed row reads its venue, order id and fee in place, after the symbol: no
-              row moves (2026-10-02 audit); the extras swap in (4px, 2px blur, 150ms). Venue
-              and fee are already in the row's label; the order id is a button of its own */}
           <span role="cell" className="flex min-w-0 items-baseline gap-3 whitespace-nowrap">
             <span className="shrink-0 text-[12.5px] font-semibold text-foreground/90">{ev.symbol}</span>
-            <AnimatePresence initial={false}>
-              {hovered && (
-                <motion.span
-                  key="detail"
-                  data-detail
-                  /* clipped sideways only, so the id's hit area can reach the row's height */
-                  className="flex min-w-0 flex-1 items-baseline gap-3 overflow-x-clip text-[10.5px] text-foreground/60"
-                  style={{ maskImage: DETAIL_FADE, WebkitMaskImage: DETAIL_FADE }}
-                  initial={frozen ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(2px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                  transition={{ duration: 0.15, ease: EASE }}
-                >
-                  <span aria-hidden className="shrink-0">
-                    {ev.venue}
-                  </span>
-                  <span aria-hidden className="shrink-0">
-                    fee ${ev.fee.toFixed(2)}
-                  </span>
-                  <OrderId id={ev.orderId} />
-                </motion.span>
-              )}
-            </AnimatePresence>
+            {!fold && detail}
           </span>
-          <span role="cell" className="text-[11px] font-medium" style={{ color: side }}>
+          {/* folded, the side starts the row's second line and the detail runs on after it */}
+          <span
+            role="cell"
+            className={cn("text-[11px] font-medium", fold && "col-start-2 -col-end-1 row-start-2 flex min-w-0 items-baseline gap-2 whitespace-nowrap")}
+            style={{ color: side }}
+          >
             {ev.side === "buy" ? "Buy" : "Sell"}
+            {fold && detail}
           </span>
           <span role="cell" className="text-right text-[12px] text-foreground/90">
             {ev.qty.toLocaleString("en-US")}
@@ -299,6 +319,9 @@ export function FillsBlotter({
   const [streamed, setStreamed] = useState(0)
   const snapshot = isSnapshot()
   const pointed = usePointed()
+  /* measured on the list, which is as wide as the table and has no padding of its own */
+  const [listRef, W] = useWidth<HTMLDivElement>(640)
+  const fold = W < FOLD_W
   /* "auto" streams while pointed at, "on" is pinned by the toggle, "off" is paused by it
      until the pointer leaves (then it goes back to auto) */
   const [mode, setMode] = useState<"auto" | "on" | "off">("auto")
@@ -344,8 +367,6 @@ export function FillsBlotter({
       ref={pointed.ref}
       {...pointed.bind}
       className={cn("w-full max-w-[640px] tabular-nums", className)}
-      role="table"
-      aria-label={`${title}, ${today} today: ${DAY_BASE} settled before this window, ${seedCount} seeded, ${streamed} arrived`}
     >
       <div className="flex items-center justify-between px-3 pb-3">
         <span className="text-[13px] font-medium text-foreground/90">{title}</span>
@@ -359,37 +380,42 @@ export function FillsBlotter({
           />
         </span>
       </div>
-      <div role="row" className="grid gap-3 border-b border-foreground/[0.05] px-3 pb-2 text-[10.5px] text-foreground/45" style={{ gridTemplateColumns: COLS }}>
-        <span role="columnheader">Time</span>
-        <span role="columnheader">Symbol</span>
-        <span role="columnheader">Side</span>
-        <span role="columnheader" className="text-right">
-          Qty
-        </span>
-        <span role="columnheader" className="text-right">
-          Price
-        </span>
-        <span role="columnheader" className="text-right">
-          Status
-        </span>
-      </div>
-      {/* a fixed height with no scrollbar: arrivals never grow the table or narrow its columns */}
-      <div
-        role="rowgroup"
-        className="no-scrollbar relative overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        onPointerLeave={() => setHovered(null)}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
-        /* scrollbarWidth inline too: a host page with an unlayered global scrollbar rule (this site's
-           index.css) beats the utility, and a scrollbar showed on the browse wall (his call, 2026-10-02) */
-        style={{ height: LIST_H, overflowAnchor: "none", scrollbarWidth: "none", WebkitMaskImage: edgeFade(scrolled), maskImage: edgeFade(scrolled) }}
-      >
-        <AnimatePresence initial={false}>
-          {rows.map((row) => (
-            <FillRow key={row.key} row={row} hovered={hovered === row.key} dim={hovered !== null && hovered !== row.key} onHover={setHovered} frozen={frozen} />
-          ))}
-        </AnimatePresence>
-        {/* bottom breathing room so the last row clears the mask fade */}
-        <div className="h-5" />
+      <div role="table" aria-label={`${title}, ${today} today: ${DAY_BASE} settled before this window, ${seedCount} seeded, ${streamed} arrived`}>
+        <div role="row" className={cn("grid border-b border-foreground/[0.05] px-3 pb-2 text-[10.5px] text-foreground/45", fold ? "gap-2" : "gap-3")} style={{ gridTemplateColumns: fold ? FOLD_COLS : COLS }}>
+          <span role="columnheader">Time</span>
+          <span role="columnheader">Symbol</span>
+          <span role="columnheader" className={cn(fold && "sr-only")}>
+            Side
+          </span>
+          <span role="columnheader" className="text-right">
+            Qty
+          </span>
+          <span role="columnheader" className="text-right">
+            Price
+          </span>
+          <span role="columnheader" className="text-right">
+            Status
+          </span>
+        </div>
+        {/* a fixed height with no scrollbar: arrivals never grow the table or narrow its columns */}
+        <div
+          ref={listRef}
+          role="rowgroup"
+          className="no-scrollbar relative overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onPointerLeave={() => setHovered(null)}
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
+          /* scrollbarWidth inline too: a host page with an unlayered global scrollbar rule (this site's
+             index.css) beats the utility, and a scrollbar showed on the browse wall (his call, 2026-10-02) */
+          style={{ height: LIST_H, overflowAnchor: "none", scrollbarWidth: "none", WebkitMaskImage: edgeFade(scrolled), maskImage: edgeFade(scrolled) }}
+        >
+          <AnimatePresence initial={false}>
+            {rows.map((row) => (
+              <FillRow key={row.key} row={row} hovered={hovered === row.key} dim={hovered !== null && hovered !== row.key} onHover={setHovered} frozen={frozen} fold={fold} />
+            ))}
+          </AnimatePresence>
+          {/* bottom breathing room so the last row clears the mask fade */}
+          <div className="h-5" />
+        </div>
       </div>
     </div>
   )

@@ -530,6 +530,7 @@ export function OrderBook({
           moves without animating a width. Pointing at it reads the split in the middle row. */}
       <div
         tabIndex={0}
+        role="img"
         aria-label={`Bids ${bidShare.toFixed(1)}%, ${num(bidTotal, sizeDp)} ${unit}; asks ${(100 - bidShare).toFixed(1)}%, ${num(askTotal, sizeDp)} ${unit}`}
         onPointerEnter={() => setBalanceOn(true)}
         onPointerLeave={() => setBalanceOn(false)}

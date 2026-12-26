@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { MEASURE_REST, MeasureAnchor, MeasureBand, useMeasure } from "@/components/ui/chart-measure"
 import { AxisTag } from "@/components/ui/chart-overlay"
 import { SegmentedControl } from "@/components/ui/segmented-control"
+import { useWidth } from "@/components/ui/use-width"
 
 /* Price Scrubber: the wide price chart (560px, the Price chart family's width).
    A magnet crosshair snaps to the real datum, the pointed price is tagged on the axis,
@@ -28,6 +29,9 @@ import { SegmentedControl } from "@/components/ui/segmented-control"
    and the header reads the stretch in place: the price at its later end, the move and the
    percent across it, and its two times. Letting go keeps it until the next press or
    Escape. From the keyboard the arrows point and Shift with an arrow measures.
+   2026-12-26: in a box narrower than its 560px the chart is drawn again at the width it
+   gets (use-width.ts), so nothing is cut and the axis keeps its 9px; under 420px the
+   timeframe switch goes below the price, where the two no longer fit side by side.
    Formulas:
    · move = the pointed price (or the last) − the window's first price
    · percent = move ÷ the window's first price × 100
@@ -90,10 +94,12 @@ const WINDOW: Record<ScrubTimeframe, string> = { "1D": "today", "1W": "past week
 const axisUsd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`
 const fmtPrice = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-const W = 560
+/** the width it is made for; a narrower box draws it again to fit */
+const FULL_W = 560
+/** under this the price and the timeframe switch take a line each */
+const STACK_W = 420
 const H = 220
 const PAD = { l: 10, r: 66, t: 18, b: 26 }
-const PLOT_W = W - PAD.l - PAD.r
 const PLOT_H = H - PAD.t - PAD.b
 
 /* the hover wash: half-width of the falloff in svg units and how far the rest of
@@ -141,6 +147,8 @@ export function PriceScrubber({
 }) {
   const reduced = useReducedMotion()
   const uid = useId().replace(/:/g, "")
+  const [boxRef, W] = useWidth<HTMLDivElement>(FULL_W)
+  const PLOT_W = W - PAD.l - PAD.r
   const svgRef = useRef<SVGSVGElement>(null)
   const [tf, setTf] = useState<ScrubTimeframe>(timeframe)
 
@@ -188,13 +196,13 @@ export function PriceScrubber({
   const [whole, cents] = fmtPrice(activeVal).split(".")
 
   return (
-    <div className={cn("w-[560px]", className)}>
+    <div ref={boxRef} className={cn("w-[560px] max-w-full", className)}>
       {/* the header, three tiers (spec 14.1); scrubbing reads the point in place, the timeframe switch sits on its right */}
       <div className="mb-3 flex items-baseline justify-between text-[12px]">
         <span className="truncate text-foreground/45">{name}</span>
         <span className="shrink-0 pl-3 font-medium text-foreground/90">{symbol}</span>
       </div>
-      <div className="mb-2 flex items-end justify-between gap-4 tabular-nums" role="status">
+      <div className={cn("mb-2 flex tabular-nums", W < STACK_W ? "flex-col items-start gap-3" : "items-end justify-between gap-4")} role="status">
         <div>
           <p className="m-0 text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground/90">
             {whole}

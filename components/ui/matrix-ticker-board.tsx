@@ -22,7 +22,11 @@ import { usePointed } from "@/components/ui/use-pointed"
    colours are read, above 0.5 keeps the 12% halo, below draws crisp ink dots on white. The
    colours were read on a change of the app's html class, but a library preview renders into
    an iframe whose html class flips a beat later, so the first read caught the old theme; the
-   board now also watches its own document's root (and the system scheme) and re-reads there. */
+   board now also watches its own document's root (and the system scheme) and re-reads there.
+   2026-12-26: a row is 114 dot columns, 570px at the default dot. In a narrower box (a phone)
+   it was cut in the middle of a digit; there the blank cells between the symbol, the price and
+   the change close to four columns and the dots shrink together until every character fits
+   whole. Under a 2.4px pitch the change steps out and the symbol and the price stay. */
 
 const TAU = Math.PI * 2
 
@@ -91,14 +95,45 @@ const MINUS = "\u2212"
 const changeOf = (s: string) => parseFloat(s.replace(MINUS, "-"))
 
 type Tone = "text" | "up" | "down"
-type Cell = { ch: string; tone: Tone }
+/** one character: `col` is its first dot column, counted from the row's own left edge */
+type Cell = { ch: string; tone: Tone; col: number }
 export type TickerRow = { symbol: string; price: string; change: string; up: boolean }
+
+/** a character is five dot columns and one between it and the next */
+const CELL = 6
+/** the full row below, in dot columns */
+const FULL_COLS = 19 * CELL
+/** the narrow row: the columns left blank between symbol, price and change */
+const GROUP_GAP = 4
+/** the closest the dots go before the change steps out */
+const MIN_PITCH = 2.4
+
+/** the narrow layout: the characters each part needs, whatever the feed is showing */
+type Fit = { symbol: number; price: number; change: number }
+const fitCols = (f: Fit) => [f.symbol, f.price, f.change].filter(Boolean).reduce((sum, n) => sum + n * CELL - 1 + GROUP_GAP, -GROUP_GAP)
+const longest = (list: string[]) => Math.max(0, ...list.map((s) => s.length))
+
+function tightCells(r: TickerRow, f: Fit): Cell[] {
+  const out: Cell[] = []
+  let col = 0
+  const push = (s: string, tone: Tone) => {
+    for (const ch of s) {
+      out.push({ ch, tone, col })
+      col += CELL
+    }
+    col += GROUP_GAP - 1
+  }
+  push(r.symbol.toUpperCase().padEnd(f.symbol), "text")
+  push(r.price.padStart(f.price), "text")
+  if (f.change) push(r.change.replace(/-/g, MINUS).padStart(f.change), r.up ? "up" : "down")
+  return out
+}
 
 /** fixed-width layout: symbol(5) price(7) gap change(6) = 19 cells */
 function cellsFor(r: TickerRow): Cell[] {
   const out: Cell[] = []
   const push = (s: string, tone: Tone) => {
-    for (const ch of s) out.push({ ch, tone })
+    for (const ch of s) out.push({ ch, tone, col: out.length * CELL })
   }
   push(r.symbol.toUpperCase().padEnd(5).slice(0, 5), "text")
   push(r.price.padStart(7).slice(-7), "text")
@@ -187,14 +222,31 @@ export function MatrixTickerBoard({ rows = DEFAULT_ROWS, marquee = false, dotSiz
     if (!ctx) return
     const still = isSnapshot() || !!reduced
 
-    type RowState = { prev: Cell[]; cur: Cell[]; start: number }
-    const state: RowState[] = rows.map((r) => ({ prev: cellsFor(r), cur: cellsFor(r), start: -1 }))
+    type RowState = { prev: TickerRow; cur: TickerRow; start: number }
+    const state: RowState[] = rows.map((r) => ({ prev: r, cur: r, start: -1 }))
+    /* the narrow layout holds its columns still through the whole sequence, so it is sized on
+       every quote the rows can show */
+    const reach = rows.flatMap((r) => [r, ...SEQ_DELTAS.map((_, i) => quoteAt(r, i))])
+    const whole: Fit = {
+      symbol: longest(reach.map((r) => r.symbol)),
+      price: longest(reach.map((r) => r.price)),
+      change: longest(reach.map((r) => r.change)),
+    }
     let tick = 0
     wrap.dataset.seq = "0"
 
     const gap = Math.max(1, Math.round(dotSize * 0.66))
-    const pitch = dotSize + gap
-    const dotR = dotSize / 2 + 0.25
+    const fullPitch = dotSize + gap
+
+    /** how the rows sit in a box this wide: the full row, or the narrow one at the pitch that holds it */
+    function layout(w: number, dpr: number) {
+      if (!rows.length || Math.floor(w / fullPitch) >= FULL_COLS) return { fit: null, pitch: fullPitch }
+      const fit = w / fitCols(whole) < MIN_PITCH ? { ...whole, change: 0 } : whole
+      const room = w / fitCols(fit)
+      /* whole device pixels keep the dots even, as long as that does not cost the text its size */
+      const even = Math.floor(room * dpr) / dpr
+      return { fit, pitch: Math.min(fullPitch, even >= MIN_PITCH ? even : room) }
+    }
 
     // unlit-grid cache — thousands of idle dots render once per size/theme
     const gridCanvas = document.createElement("canvas")
@@ -218,13 +270,17 @@ export function MatrixTickerBoard({ rows = DEFAULT_ROWS, marquee = false, dotSiz
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx!.clearRect(0, 0, w, h)
 
-      const cols = Math.floor(w / pitch)
+      const { fit, pitch } = layout(w, dpr)
+      const dot = (dotSize * pitch) / fullPitch
+      const dotR = dot / 2 + (0.25 * pitch) / fullPitch
+
+      const cols = Math.floor(w / pitch + 1e-6)
       const rowsG = Math.floor(h / pitch)
       if (cols < 8 || rowsG < 7) return
       const offX = (w - cols * pitch) / 2 + pitch / 2
       const offY = (h - rowsG * pitch) / 2 + pitch / 2
 
-      const gKey = `${pw}|${ph}|${fg}`
+      const gKey = `${pw}|${ph}|${pitch}|${fg}`
       if (gKey !== gridKey) {
         gridKey = gKey
         gridCanvas.width = pw
@@ -237,7 +293,7 @@ export function MatrixTickerBoard({ rows = DEFAULT_ROWS, marquee = false, dotSiz
           for (let gy = 0; gy < rowsG; gy++)
             for (let gx = 0; gx < cols; gx++) {
               g.beginPath()
-              g.arc(offX + gx * pitch, offY + gy * pitch, dotSize / 2, 0, TAU)
+              g.arc(offX + gx * pitch, offY + gy * pitch, dot / 2, 0, TAU)
               g.fill()
             }
         }
@@ -251,8 +307,9 @@ export function MatrixTickerBoard({ rows = DEFAULT_ROWS, marquee = false, dotSiz
       const stepR = n > 1 ? (usable - 7) / (n - 1) : 0
       const rowTop = (i: number) => vMargin + Math.round(i * stepR)
 
-      const textCols = (state[0]?.cur.length ?? 0) * 6
-      const hMargin = Math.max(1, Math.floor((cols - textCols) / 2))
+      const textCols = fit ? fitCols(fit) : n && FULL_COLS
+      const hMargin = Math.max(fit ? 0 : 1, Math.floor((cols - textCols) / 2))
+      const cellsOf = (r: TickerRow) => (fit ? tightCells(r, fit) : cellsFor(r))
       const loopCols = textCols + 12
       /* the marquee holds where it is when the pointer leaves, and starts from there again */
       if (marquee && !still && liveRef.current) mqAt = Math.floor(now / 110) % loopCols
@@ -263,13 +320,15 @@ export function MatrixTickerBoard({ rows = DEFAULT_ROWS, marquee = false, dotSiz
         const s = state[ri]
         const top = rowTop(ri)
         const t = s.start >= 0 ? now - s.start : Infinity
-        for (let ci = 0; ci < s.cur.length; ci++) {
-          const cell = s.cur[ci]
-          const prev = s.prev[ci]
+        const cur = cellsOf(s.cur)
+        const was = s.prev === s.cur ? cur : cellsOf(s.prev)
+        for (let ci = 0; ci < cur.length; ci++) {
+          const cell = cur[ci]
+          const prev = was[ci]
           const changing = !still && t < 620 && prev !== undefined && (prev.ch !== cell.ch || prev.tone !== cell.tone)
 
           // char origin column(s) — marquee wraps the text loop across the board
-          const origin = hMargin + ci * 6
+          const origin = hMargin + cell.col
           const starts: number[] = []
           if (marquee && !still) {
             const c0 = ((((origin - mq) % loopCols) + loopCols) % loopCols) - loopCols
@@ -400,7 +459,7 @@ export function MatrixTickerBoard({ rows = DEFAULT_ROWS, marquee = false, dotSiz
         const which = SEQ_ROWS[tick % SEQ_ROWS.length] % state.length
         const s = state[which]
         s.prev = s.cur
-        s.cur = cellsFor(quoteAt(rows[which], tick))
+        s.cur = quoteAt(rows[which], tick)
         s.start = performance.now()
         wrap.dataset.seq = String(tick)
         wake()
